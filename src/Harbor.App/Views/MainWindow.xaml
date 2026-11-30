@@ -158,7 +158,19 @@
             </Style>
           </TextBlock.Style>
         </TextBlock>
-        <TextBlock Style="{StaticResource Harbor.Text.KeyHint}" Text="Ctrl+F" HorizontalAlignment="Right" Margin="0,0,10,0" IsHitTestVisible="False" />
+        <!-- SPEC FR-47: the shortcut hint shows only while the box is empty, so it never sits under the Fluent clear (X) button. -->
+        <TextBlock Text="Ctrl+F" HorizontalAlignment="Right" Margin="0,0,10,0" IsHitTestVisible="False">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource Harbor.Text.KeyHint}">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value="">
+                  <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
       </Grid>
       <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0">
         <Button Style="{StaticResource Harbor.Button}" Command="{Binding AddCommand}" ToolTip="New entry (Ctrl+N)">
