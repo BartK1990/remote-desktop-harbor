@@ -22,12 +22,15 @@ public static class ThemeService
     {
         if (Application.Current is not { } app) return;
         _current = theme;
-        app.ThemeMode = theme switch
+        var mode = theme switch
         {
             AppTheme.Light => ThemeMode.Light,
             AppTheme.Dark => ThemeMode.Dark,
-            _ => ThemeMode.System,
+            _ when WindowsAppMode.FluentFollowsSystem => ThemeMode.System,
+            // Before Windows 10 the Fluent theme cannot follow the system (SPEC NFR-07, ADR-0056): resolve it here.
+            _ => WindowsAppMode.IsDark() ? ThemeMode.Dark : ThemeMode.Light,
         };
+        if (app.ThemeMode != mode) app.ThemeMode = mode;
         ApplyColors(app);
 
         if (!_watching)
@@ -41,7 +44,9 @@ public static class ThemeService
     {
         // The app mode lives under "Personalize", announced as a General preference change.
         if (e.Category != UserPreferenceCategory.General || _current != AppTheme.System) return;
-        if (Application.Current is { } app) app.Dispatcher.BeginInvoke(() => ApplyColors(app));
+        if (Application.Current is not { } app) return;
+        if (WindowsAppMode.FluentFollowsSystem) app.Dispatcher.BeginInvoke(() => ApplyColors(app));
+        else app.Dispatcher.BeginInvoke(() => Apply(AppTheme.System));
     }
 
     private static void ApplyColors(Application app)

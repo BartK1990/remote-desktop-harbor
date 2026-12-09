@@ -1,3 +1,4 @@
+using Harbor.App.Controls;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -130,7 +131,7 @@ public partial class TitleBar : UserControl
     {
         if (_window is null) return;
         var maximized = _window.WindowState == WindowState.Maximized;
-        MaximizeButton.Content = maximized ? "" : "";
+        MaximizeIcon.Kind = maximized ? SymbolKind.Restore : SymbolKind.Maximize;
         MaximizeButton.ToolTip = maximized ? "Restore" : "Maximize";
         System.Windows.Automation.AutomationProperties.SetName(MaximizeButton, maximized ? "Restore" : "Maximize");
 

@@ -67,7 +67,7 @@ Used with a shared database only; disabled while *Local vault* is chosen.
 
 | UI | JSON property | Default | Description |
 |---|---|---|---|
-| Theme: System / Light / Dark | `Theme` | `System` | *System* follows the Windows light/dark setting, also when it changes. The theme changes as soon as you pick it; **Save** keeps it without a restart, **Cancel** goes back. |
+| Theme: System / Light / Dark | `Theme` | `System` | *System* follows the Windows light/dark setting, also when it changes (on Windows 8.1 / Server 2012 R2, which have no such setting, it is Light). The theme changes as soon as you pick it; **Save** keeps it without a restart, **Cancel** goes back. |
 
 ## About
 

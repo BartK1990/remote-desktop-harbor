@@ -2,6 +2,7 @@
         Background="{DynamicResource Harbor.WindowBackgroundBrush}"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:Harbor.App.Controls"
         xmlns:vm="clr-namespace:Harbor.App.ViewModels"
         xmlns:views="clr-namespace:Harbor.App.Views"
         Title="{Binding Title}" Width="680" Height="520" MinWidth="560" MinHeight="380"
@@ -72,7 +73,7 @@
 
       <Button DockPanel.Dock="Bottom" HorizontalAlignment="Left" Command="{Binding AddRuleCommand}" Style="{StaticResource Harbor.Button}" Margin="0,8,0,0">
         <StackPanel Orientation="Horizontal">
-          <TextBlock Style="{StaticResource Harbor.Text.Icon}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Text="&#xE710;" Margin="0,0,6,0" />
+          <c:SymbolIcon Style="{StaticResource Harbor.ButtonIcon}" Kind="Add" Margin="0,0,6,0" />
           <TextBlock Text="Add rule" />
         </StackPanel>
       </Button>
@@ -100,7 +101,7 @@
                 <Button Grid.Column="5" Style="{StaticResource Harbor.SubtleButton}" Margin="6,0,0,0" Padding="8,5"
                         Command="{Binding DataContext.RemoveRuleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                         CommandParameter="{Binding}" ToolTip="Remove this rule" AutomationProperties.Name="Remove rule">
-                  <TextBlock Style="{StaticResource Harbor.Text.Icon}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Text="&#xE711;" />
+                  <c:SymbolIcon Style="{StaticResource Harbor.ButtonIcon}" Kind="Dismiss" />
                 </Button>
               </Grid>
             </DataTemplate>

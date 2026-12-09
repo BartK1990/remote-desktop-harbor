@@ -3,6 +3,7 @@
 * Status: Accepted
 * Date: 2026-10-31
 * Requirements: FR-02, FR-08, FR-33
+* Updated by: ADR-0056 (icons are vector outlines, not the Segoe icon font)
 * Builds on: ADR-0002, ADR-0021
 
 ## Context

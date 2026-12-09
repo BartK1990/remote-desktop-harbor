@@ -61,3 +61,4 @@ Process: see [spec/README.md](../spec/README.md).
 | [0053](0053-harbor-window-full-screen.md) | Harbor's Remote Desktop window goes full screen with the control's own full screen, as mstsc | Accepted |
 | [0054](0054-personal-display-settings.md) | Monitors (by position, not number), and optionally display and local resources, are kept per user and PC | Accepted |
 | [0055](0055-framework-dependent-build-without-readytorun.md) | The framework-dependent (`-requires-dotnet10`) build is published without ReadyToRun | Accepted |
+| [0056](0056-vector-icons-and-legacy-windows.md) | Icons are vector outlines, not an icon font; Windows 8.1 / Server 2012 R2 are best effort, with System resolved to Light/Dark there | Accepted |
