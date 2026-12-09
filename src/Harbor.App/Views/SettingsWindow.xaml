@@ -279,6 +279,40 @@
         </ScrollViewer>
       </TabItem>
 
+      <!-- SPEC FR-45, FR-79, FR-80, ADR-0059 -->
+      <TabItem Header="SSH">
+        <ScrollViewer Style="{StaticResource TabScroller}">
+          <StackPanel Style="{StaticResource TabPage}">
+            <!-- SPEC FR-83, ADR-0060: applies live, no restart -->
+            <TextBlock Text="Open SSH connections in" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+            <RadioButton GroupName="SshTerminal" Content="Harbor's terminal" IsChecked="{Binding UseHarborTerminal}" Margin="0,2" />
+            <TextBlock Style="{StaticResource Hint}" Margin="22,0,0,4"
+                       Text="Works on every Windows version and hands over the password itself. No ~/.ssh/config, jump hosts or SSH agent." />
+            <RadioButton GroupName="SshTerminal" Content="OpenSSH (ssh.exe)" IsChecked="{Binding UseOpenSsh}" Margin="0,2" />
+            <TextBlock Style="{StaticResource Hint}" Margin="22,0,0,4"
+                       Text="Uses your ssh config and agent; OpenSSH 8.4+ receives the password automatically." />
+            <TextBlock Style="{StaticResource Hint}"
+                       Text="Entries that use Agent / default keys always open in OpenSSH." />
+            <TextBlock Text="SSH client" Style="{StaticResource FieldLabel}" Margin="0,16,0,4" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="Browse…" Command="{Binding BrowseSshClientCommand}" Style="{StaticResource Harbor.Button}" Margin="8,0,0,0" />
+              <TextBox Text="{Binding SshClientPath, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Harbor.MonoTextBox}"
+                       AutomationProperties.Name="SSH client" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Hint}"
+                       Text="Used for OpenSSH. Empty: Windows OpenSSH (%SystemRoot%\System32\OpenSSH\ssh.exe), then ssh.exe on the PATH. OpenSSH 8.4 or newer receives the password automatically." />
+            <TextBlock Text="Known hosts" Style="{StaticResource FieldLabel}" Margin="0,16,0,4" />
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="Open folder" Command="{Binding OpenSshFolderCommand}" Style="{StaticResource Harbor.Button}" Margin="8,0,0,0"
+                      ToolTip="Open the folder with Harbor's known_hosts file in Explorer" />
+              <TextBox Text="{Binding KnownHostsPath, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource Harbor.MonoTextBox}" AutomationProperties.Name="Known hosts file" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Hint}"
+                       Text="Host keys you trust are kept here. Harbor also reads %USERPROFILE%\.ssh\known_hosts but never changes it." />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
       <!-- SPEC FR-08: the theme previews as soon as it is picked; Save keeps it (no restart), Cancel undoes it. -->
       <TabItem Header="Appearance">
         <ScrollViewer Style="{StaticResource TabScroller}">

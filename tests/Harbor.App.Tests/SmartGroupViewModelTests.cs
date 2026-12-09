@@ -17,6 +17,9 @@ public class SmartGroupViewModelTests
         public bool ConfirmRisky(string title, string message, string confirmText) => false;
         public void ShowError(string title, string message) { }
         public string? PickRdpFile() => null;
+        public string? PickPrivateKeyFile(string? current) => null;
+        public string? PickExecutable(string? current) => null;
+        public string? AskSshPrompt(string entryName, string prompt) => null;
         public string? PickRdmCsvFile() => null;
         public string? PickBackupFileToSave(string suggestedName) => null;
         public string? PickBackupFileToOpen() => null;
@@ -25,6 +28,7 @@ public class SmartGroupViewModelTests
         public string[]? PickFilesToDownload(string remoteFolder) => null;
         public string? PickFolder(string title, string? initialFolder) => null;
         public void ShowTransfers(TransfersViewModel transfers) { }
+        public void ShowSftp(Func<ISftpDialogs, SftpViewModel> create) { }
     }
 
     private static readonly SmartGroup SqlServers = new()

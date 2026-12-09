@@ -41,6 +41,7 @@ export default defineConfig({
 						'guides/backup-and-restore',
 						'guides/connecting',
 						'guides/file-transfer',
+						'guides/ssh',
 						'guides/keyboard-shortcuts',
 					],
 				},

@@ -37,6 +37,7 @@ public sealed class QuickConnectItem(EntryViewModel entry, AccountViewModel? acc
     public Harbor.Core.Model.EnvironmentKind? Environment => Entry.Environment;
     public string? EnvironmentLabel => Entry.EnvironmentLabel;
     public bool IsAccount => Account is not null;
+    public bool IsSsh => Entry.IsSsh;
     public bool IsPinned => Entry.IsPinned;
     public bool IsInUse => Account?.IsInUse ?? Entry.IsInUse;
     public string PresenceName => Account?.PresenceName ?? Entry.PresenceName;

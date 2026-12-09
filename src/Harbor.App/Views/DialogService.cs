@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using Harbor.App.ViewModels;
 using Harbor.Core.Backup;
@@ -81,6 +82,43 @@ public sealed class DialogService : IDialogService
         return dialog.ShowDialog(Owner) == true ? dialog.FileNames : null;
     }
 
+    // SPEC FR-78
+    public string? PickPrivateKeyFile(string? current)
+    {
+        var dialog = new OpenFileDialog { Filter = "Private keys|*.pem;*.key;id_*;*|All files|*.*", Title = "SSH private key file" };
+        if (!string.IsNullOrWhiteSpace(current) && Path.GetDirectoryName(current) is { Length: > 0 } folder && Directory.Exists(folder))
+        {
+            dialog.InitialDirectory = folder;
+        }
+        else if (Directory.Exists(DefaultSshFolder))
+        {
+            dialog.InitialDirectory = DefaultSshFolder;
+        }
+
+        return dialog.ShowDialog(Owner) == true ? dialog.FileName : null;
+    }
+
+    private static string DefaultSshFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh");
+
+    // SPEC FR-79
+    public string? PickExecutable(string? current)
+    {
+        var dialog = new OpenFileDialog { Filter = "Programs (*.exe)|*.exe|All files (*.*)|*.*", Title = "SSH client (ssh.exe)" };
+        if (!string.IsNullOrWhiteSpace(current) && Path.GetDirectoryName(current) is { Length: > 0 } folder && Directory.Exists(folder))
+        {
+            dialog.InitialDirectory = folder;
+        }
+
+        return dialog.ShowDialog(Owner) == true ? dialog.FileName : null;
+    }
+
+    // SPEC FR-79: what ssh asks and the stored password does not answer (a one-time code, a second password).
+    public string? AskSshPrompt(string entryName, string prompt)
+    {
+        var dialog = new SshPromptWindow(entryName, prompt) { Owner = Owner };
+        return dialog.ShowDialog() == true ? dialog.AnswerText : null;
+    }
+
     public string? PickFolder(string title, string? initialFolder)
     {
         var dialog = new OpenFolderDialog { Title = title, InitialDirectory = initialFolder ?? "" };
@@ -101,5 +139,14 @@ public sealed class DialogService : IDialogService
 
         if (_transfers.WindowState == WindowState.Minimized) _transfers.WindowState = WindowState.Normal;
         _transfers.Activate();
+    }
+
+    // SPEC FR-81: one window per call, owned by the main window so it stays above it; its dialogs belong to it.
+    public void ShowSftp(Func<ISftpDialogs, SftpViewModel> create)
+    {
+        var dialogs = new SftpDialogAdapter();
+        var window = new SftpWindow(create(dialogs)) { Owner = Owner };
+        dialogs.Owner = window;
+        window.Show();
     }
 }

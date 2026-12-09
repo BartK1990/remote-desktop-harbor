@@ -16,6 +16,12 @@ public enum EntryKind
     /// a VPN… Never launched; the user copies what they need. SPEC FR-03, ADR-0033
     /// </summary>
     Other = 2,
+
+    /// <summary>
+    /// A host reached with SSH: opened in a terminal (Windows OpenSSH) and browsed with SFTP, never with Remote Desktop.
+    /// SPEC FR-78, ADR-0059
+    /// </summary>
+    Ssh = 3,
 }
 
 /// <summary>
@@ -25,6 +31,12 @@ public enum EntryKind
 public sealed record ConnectionEntry
 {
     public const int DefaultRdpPort = 3389;
+
+    /// <summary>Default port of an <see cref="EntryKind.Ssh"/> entry. SPEC FR-78</summary>
+    public const int DefaultSshPort = 22;
+
+    /// <summary>The port an entry of <paramref name="kind"/> uses unless told otherwise. SPEC FR-78</summary>
+    public static int DefaultPortFor(EntryKind kind) => kind == EntryKind.Ssh ? DefaultSshPort : DefaultRdpPort;
 
     public required Guid Id { get; init; }
     public required string Name { get; init; }
@@ -62,14 +74,21 @@ public sealed record ConnectionEntry
     public IReadOnlyList<ConnectionAccount> Accounts { get; init; } = [];
 
     public bool HasPassword => PasswordCipher is { Length: > 0 };
-    /// <summary>Remote Desktop can open this entry: it has a host and is not <see cref="EntryKind.Other"/>. SPEC FR-03</summary>
-    public bool CanLaunch => Kind != EntryKind.Other && !string.IsNullOrWhiteSpace(Host);
 
     /// <summary>
-    /// Host as shown in the tree and details: <c>host</c>, or <c>host:port</c> when the port is not the RDP default;
-    /// <c>null</c> without a host. SPEC FR-02
+    /// Remote Desktop can open this entry: an RDP connection or credentials-only entry with a host (never
+    /// <see cref="EntryKind.Other"/> or <see cref="EntryKind.Ssh"/>). SPEC FR-03
     /// </summary>
-    public string? Address => string.IsNullOrWhiteSpace(Host) ? null : Port == DefaultRdpPort ? Host : $"{Host}:{Port}";
+    public bool CanLaunch => Kind is EntryKind.RdpConnection or EntryKind.CredentialOnly && !string.IsNullOrWhiteSpace(Host);
+
+    /// <summary>Connect is enabled: <see cref="CanLaunch"/> (Remote Desktop) or an SSH entry with a host. SPEC FR-03, FR-78</summary>
+    public bool CanConnect => CanLaunch || (Kind == EntryKind.Ssh && !string.IsNullOrWhiteSpace(Host));
+
+    /// <summary>
+    /// Host as shown in the tree and details: <c>host</c>, or <c>host:port</c> when the port is not the default of the
+    /// kind (<see cref="DefaultPortFor"/>); <c>null</c> without a host. SPEC FR-02, FR-78
+    /// </summary>
+    public string? Address => string.IsNullOrWhiteSpace(Host) ? null : Port == DefaultPortFor(Kind) ? Host : $"{Host}:{Port}";
 
     /// <summary>User name as Windows expects it: <c>DOMAIN\user</c> when a domain is set.</summary>
     public string? QualifiedUserName => Qualify(Domain, UserName);
@@ -80,6 +99,13 @@ public sealed record ConnectionEntry
     /// </summary>
     public string? QualifiedUserNameFor(ConnectionAccount? account) =>
         account is null ? QualifiedUserName : Qualify(string.IsNullOrWhiteSpace(account.Domain) ? Domain : account.Domain, account.UserName);
+
+    /// <summary>
+    /// The user name an SSH connection signs in as: the user name of <paramref name="account"/> (<c>null</c> = the default
+    /// account), trimmed, never with a domain; <c>null</c> when empty. SPEC FR-78
+    /// </summary>
+    public string? SshUserNameFor(ConnectionAccount? account) =>
+        (account is null ? UserName : account.UserName) is { } user && user.Trim() is { Length: > 0 } trimmed ? trimmed : null;
 
     /// <summary>The additional account with <paramref name="accountId"/>, or <c>null</c> (the default account).</summary>
     public ConnectionAccount? FindAccount(Guid? accountId) =>

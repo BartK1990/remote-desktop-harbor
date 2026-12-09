@@ -15,11 +15,15 @@
     <UseSystemResourceKeys>false</UseSystemResourceKeys>
     <!-- WPF Fluent theme (ThemeMode) is flagged experimental. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <!-- SPEC FR-79, ADR-0059: Program.cs is the entry point (ssh runs the exe as its askpass helper without starting WPF);
+         App.xaml stays a Page so it still gets its InitializeComponent. -->
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Harbor.Core\Harbor.Core.csproj" />
     <ProjectReference Include="..\Harbor.Data\Harbor.Data.csproj" />
     <ProjectReference Include="..\Harbor.Windows\Harbor.Windows.csproj" />
+    <ProjectReference Include="..\Harbor.Ssh\Harbor.Ssh.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" />

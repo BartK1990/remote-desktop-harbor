@@ -42,6 +42,9 @@ public sealed class TransfersWindowTests : IDisposable
         public bool ConfirmRisky(string title, string message, string confirmText) => false;
         public void ShowError(string title, string message) { }
         public string? PickRdpFile() => null;
+        public string? PickPrivateKeyFile(string? current) => null;
+        public string? PickExecutable(string? current) => null;
+        public string? AskSshPrompt(string entryName, string prompt) => null;
         public string? PickRdmCsvFile() => null;
         public string? PickBackupFileToSave(string suggestedName) => null;
         public string? PickBackupFileToOpen() => null;
@@ -50,6 +53,7 @@ public sealed class TransfersWindowTests : IDisposable
         public string[]? PickFilesToDownload(string remoteFolder) => null;
         public virtual string? PickFolder(string title, string? initialFolder) => null;
         public void ShowTransfers(TransfersViewModel transfers) { }
+        public void ShowSftp(Func<ISftpDialogs, SftpViewModel> create) { }
     }
 
     private sealed class FolderPicker(string? answer) : NoDialogs

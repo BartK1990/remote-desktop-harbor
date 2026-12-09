@@ -67,6 +67,23 @@ public class RdmCsvImportTests
         Assert.Equal(1, result.SkippedFolders);
     }
 
+    // SPEC FR-78: SSH Shell rows become SSH connections with port 22 by default.
+    [Fact]
+    public void Ssh_shell_becomes_an_ssh_connection_with_port_22_by_default()
+    {
+        var result = Parse(
+            "SSH Shell,,0,router,Lab,,,,,10.0.0.1,,admin,,pw,,,,,,",
+            "ssh shell,,0,box,Lab,,,,,box.lan:2222,,root,,,,,,,,",
+            "SSH Shell,,0,other,Lab,,,,,box2.lan,2200,root,,,,,,,,");
+
+        Assert.All(result.Entries, i => Assert.Equal(EntryKind.Ssh, i.Entry.Kind));
+        Assert.Equal(("10.0.0.1", 22), (result.Entries[0].Entry.Host, result.Entries[0].Entry.Port));
+        Assert.Equal(("box.lan", 2222), (result.Entries[1].Entry.Host, result.Entries[1].Entry.Port));
+        Assert.Equal(2200, result.Entries[2].Entry.Port);
+        Assert.Equal("admin", result.Entries[0].Entry.UserName);
+        Assert.DoesNotContain("Type:", result.Entries[0].Entry.Notes ?? "", StringComparison.Ordinal);
+    }
+
     // ADR-0033: VNC, TeamViewer, web, VPN… keep their credentials as Other entries, never launched.
     [Fact]
     public void Other_connection_types_become_other_entries_that_name_their_type()

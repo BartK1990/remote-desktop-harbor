@@ -5,12 +5,14 @@ using Harbor.Core.Security;
 using Harbor.Core.Services;
 using Harbor.Core.Storage;
 using Harbor.Core.Transfer;
+using Harbor.Core.Ssh;
 using Harbor.Core.Transfer.Rdp;
 using Harbor.Data;
 using Harbor.Data.Providers;
 using Harbor.Windows.Identity;
 using Harbor.Windows.Rdp;
 using Harbor.Windows.Security;
+using Harbor.Windows.Ssh;
 using Harbor.Windows.Transfer;
 
 namespace Harbor.App.Infrastructure;
@@ -28,6 +30,10 @@ public sealed class AppHost : IAsyncDisposable
         Workspace = workspace;
         Presence = presence;
         Launcher = launcher;
+        // SPEC FR-79, ADR-0059: ssh.exe in its own window; this exe is its askpass helper.
+        Ssh = new SshLauncher(settings.SshClientPath, AppInfo.ExecutablePath, ex => Log.Error("SSH askpass failed", ex));
+        // SPEC FR-83, ADR-0060: Harbor's own terminal, this exe in a console window.
+        HarborTerminal = new HarborTerminalLauncher(AppInfo.ExecutablePath, ex => Log.Error("SSH terminal hand-off failed", ex));
         // SPEC FR-60, FR-61, ADR-0039: the share is (re)connected with the entry's account before every attempt.
         Transfers = new TransferQueue(new TransferJournal(AppPaths.TransfersDirectory), prepare: ConnectSharesAsync,
             onError: ex => Log.Error("File transfer journal", ex));
@@ -38,6 +44,12 @@ public sealed class AppHost : IAsyncDisposable
     public HarborWorkspace Workspace { get; }
     public SessionPresenceService Presence { get; }
     public IRdpLauncher Launcher { get; }
+
+    /// <summary>Opens SSH connections in Windows OpenSSH (SPEC FR-79).</summary>
+    public ISshLauncher Ssh { get; }
+
+    /// <summary>Opens SSH connections in Harbor's own terminal (SPEC FR-83, ADR-0060).</summary>
+    public HarborTerminalLauncher HarborTerminal { get; }
 
     /// <summary>Resumable file transfers to and from entries' hosts over a network share (SPEC FR-60).</summary>
     public TransferQueue Transfers { get; }

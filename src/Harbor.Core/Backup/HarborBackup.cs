@@ -128,11 +128,12 @@ public static class HarborBackup
         }
 
         var name = string.IsNullOrWhiteSpace(item.Name) ? item.Host ?? "Restored entry" : item.Name;
-        var entry = ConnectionEntry.CreateNew(name, Enum.IsDefined(item.Kind) ? item.Kind : EntryKind.Other) with
+        var kind = Enum.IsDefined(item.Kind) ? item.Kind : EntryKind.Other;
+        var entry = ConnectionEntry.CreateNew(name, kind) with
         {
             Folder = FolderTree.Normalize(item.Folder),
             Host = item.Host,
-            Port = item.Port is > 0 and <= 65535 ? item.Port : ConnectionEntry.DefaultRdpPort,
+            Port = item.Port is > 0 and <= 65535 ? item.Port : ConnectionEntry.DefaultPortFor(kind),
             Domain = item.Domain,
             UserName = item.UserName,
             RdpSettings = item.RdpSettings,

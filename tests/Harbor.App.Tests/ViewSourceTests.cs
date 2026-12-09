@@ -20,7 +20,7 @@ public class ViewSourceTests
 
         Assert.All(radios, r => Assert.False(string.IsNullOrEmpty((string?)r.Attribute("GroupName")), (string?)r.Attribute("Content")));
         var groups = radios.GroupBy(r => (string)r.Attribute("GroupName")!).ToDictionary(g => g.Key, g => g.Count());
-        Assert.Equal(new Dictionary<string, int> { ["Storage"] = 2, ["KeyProtection"] = 3, ["SignIn"] = 3, ["Theme"] = 3 }, groups);
+        Assert.Equal(new Dictionary<string, int> { ["Storage"] = 2, ["KeyProtection"] = 3, ["SignIn"] = 3, ["SshTerminal"] = 2, ["Theme"] = 3 }, groups);
     }
 
     // SPEC FR-45: settings sit on tabs; each tab scrolls on its own and keeps a right gutter so the overlay
@@ -30,19 +30,19 @@ public class ViewSourceTests
     {
         var doc = XDocument.Load(Source("SettingsWindow.xaml"));
         var tabs = doc.Descendants(Wpf + "TabItem").Select(t => (string)t.Attribute("Header")!).ToList();
-        Assert.Equal(new[] { "Storage", "Shared vault", "Sign-in", "Remote Desktop", "Appearance", "About" }, tabs);
+        Assert.Equal(new[] { "Storage", "Shared vault", "Sign-in", "Remote Desktop", "SSH", "Appearance", "About" }, tabs);
 
         AssertTabsKeepGutter(doc);
     }
 
     // SPEC FR-46, ADR-0024: the entry editor sits on tabs like Settings; the RDP tabs only show for an RDP connection,
-    // and every tab keeps the scroll bar gutter.
+    // and every tab keeps the scroll bar gutter. SPEC FR-78: the SSH tab sits after Accounts and shows for SSH only.
     [Fact]
     public void Entry_editor_tabs_scroll_with_a_gutter_for_the_scroll_bar()
     {
         var doc = XDocument.Load(Source("EntryEditorWindow.xaml"));
         var tabs = doc.Descendants(Wpf + "TabItem").ToList();
-        Assert.Equal(new[] { "General", "Accounts", "Display", "Local resources", "Connection" },
+        Assert.Equal(new[] { "General", "Accounts", "SSH", "Display", "Local resources", "Connection" },
             tabs.Select(t => (string)t.Attribute("Header")!));
         Assert.Equal(new[] { "Display", "Local resources", "Connection" },
             tabs.Where(t => (string?)t.Attribute("Style") == "{StaticResource RdpTab}").Select(t => (string)t.Attribute("Header")!));
@@ -107,6 +107,31 @@ public class ViewSourceTests
         Assert.Equal(2, commands.Count(c => c == "{Binding MoveToLocalCommand}"));
         Assert.Equal(2, commands.Count(c => c == "{Binding MoveToSharedCommand}"));
         Assert.Equal(2, commands.Count(c => c == "{Binding TransferFilesCommand}"));
+        Assert.Equal(2, commands.Count(c => c == "{Binding BrowseFilesCommand}")); // SPEC FR-81: More menu and tree context menu
+        Assert.Contains(XDocument.Load(Source("MainWindow.xaml")).Descendants(Wpf + "Button"), b => (string?)b.Attribute("Command") == "{Binding BrowseFilesCommand}");
+    }
+
+    // SPEC FR-78, FR-45: the editor's type switch has an SSH segment and tab; Settings has an SSH tab between
+    // Remote Desktop and Appearance.
+    [Fact]
+    public void Ssh_has_its_own_type_segment_editor_tab_and_settings_tab()
+    {
+        var editor = XDocument.Load(Source("EntryEditorWindow.xaml"));
+        Assert.Contains(editor.Descendants(Wpf + "RadioButton"), r => (string?)r.Attribute("GroupName") == "Kind" && (string?)r.Attribute("Content") == "SSH");
+        Assert.Equal(3, editor.Descendants(Wpf + "RadioButton").Count(r => (string?)r.Attribute("GroupName") == "SshAuth"));
+        Assert.Contains(editor.Descendants(Wpf + "TabItem"), t => (string?)t.Attribute("Header") == "SSH");
+
+        var headers = XDocument.Load(Source("SettingsWindow.xaml")).Descendants(Wpf + "TabItem").Select(t => (string?)t.Attribute("Header")).ToList();
+        Assert.Equal(headers.IndexOf("Remote Desktop") + 1, headers.IndexOf("SSH"));
+        Assert.Equal(headers.IndexOf("SSH") + 1, headers.IndexOf("Appearance"));
+    }
+
+    // SPEC FR-83: the SSH tab chooses between Harbor's terminal and OpenSSH.
+    [Fact]
+    public void The_ssh_settings_tab_chooses_the_terminal()
+    {
+        var radios = XDocument.Load(Source("SettingsWindow.xaml")).Descendants(Wpf + "RadioButton").Where(r => (string?)r.Attribute("GroupName") == "SshTerminal").ToList();
+        Assert.Equal(["Harbor's terminal", "OpenSSH (ssh.exe)"], radios.Select(r => (string?)r.Attribute("Content")));
     }
 
     // SPEC FR-63, ADR-0041: File transfer chooses between Remote Desktop (port 3389) and a network share (port 445), and
@@ -284,7 +309,7 @@ public class ViewSourceTests
                      ["F2"] = "EditCommand", ["Ctrl+Shift+C"] = "CopyPasswordCommand", ["Ctrl+Shift+U"] = "CopyUserNameCommand",
                      ["Ctrl+Shift+H"] = "CopyHostCommand", ["Ctrl+OemComma"] = "OpenSettingsCommand",
                      ["Ctrl+OemPlus"] = "ZoomTreeInCommand", ["Ctrl+OemMinus"] = "ZoomTreeOutCommand", ["Ctrl+D0"] = "ResetTreeZoomCommand",
-                     ["Ctrl+Shift+T"] = "TransferFilesCommand", ["Ctrl+Shift+D"] = "DuplicateCommand",
+                     ["Ctrl+Shift+T"] = "TransferOrBrowseFilesCommand", ["Ctrl+Shift+D"] = "DuplicateCommand",
                  })
         {
             Assert.True(bound.TryGetValue(gesture, out var binding), gesture);
@@ -326,6 +351,7 @@ public class ViewSourceTests
     [InlineData("EntryEditorWindow.xaml", false)]
     [InlineData("SettingsWindow.xaml", false)]
     [InlineData("PassphraseWindow.xaml", false)]
+    [InlineData("SshPromptWindow.xaml", false)]
     [InlineData("MessageWindow.xaml", false)]
     [InlineData("TransfersWindow.xaml", false)]
     [InlineData("SmartGroupEditorWindow.xaml", false)]

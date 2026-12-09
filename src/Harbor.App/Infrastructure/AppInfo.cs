@@ -1,3 +1,4 @@
+using System.IO;
 using System.Reflection;
 
 namespace Harbor.App.Infrastructure;
@@ -22,6 +23,9 @@ public static class AppInfo
     /// <summary>Short commit hash the build was made from, if the SDK recorded it.</summary>
     public static string? Commit { get; } =
         Informational.Split('+') is [_, var sha, ..] && sha.Length > 0 ? sha[..Math.Min(7, sha.Length)] : null;
+
+    /// <summary>This exe: ssh runs it as its <c>SSH_ASKPASS</c> helper (SPEC FR-79, ADR-0059).</summary>
+    public static string ExecutablePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "RemoteDesktopHarbor.exe");
 
     public static string Title => $"{ProductName} {Version}";
 

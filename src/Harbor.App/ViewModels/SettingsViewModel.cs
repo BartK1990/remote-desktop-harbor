@@ -4,6 +4,7 @@ using Harbor.App.Infrastructure;
 using Harbor.Core;
 using Harbor.Core.Model;
 using Harbor.Core.Security;
+using Harbor.Core.Ssh;
 using Harbor.Data.Providers;
 using Harbor.Windows.Security;
 
@@ -12,10 +13,14 @@ namespace Harbor.App.ViewModels;
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly HarborSettings _settings;
+    private readonly IDialogService? _dialogs;
 
-    public SettingsViewModel(HarborSettings settings)
+    public SettingsViewModel(HarborSettings settings, IDialogService? dialogs = null)
     {
         _settings = settings;
+        _dialogs = dialogs;
+        _sshClientPath = settings.SshClientPath;
+        _useHarborTerminal = settings.SshTerminal == SshTerminal.Harbor;
         _isRemote = settings.StorageMode == StorageMode.Remote;
         _remoteProvider = settings.RemoteProvider;
         _connectionString = SafeGetConnectionString(settings);
@@ -102,6 +107,41 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string AboutText => $"{AppInfo.ProductName} · {AppInfo.Description}";
     public string RepositoryUrl => AppInfo.RepositoryUrl;
     public string DocumentationUrl => AppInfo.DocumentationUrl;
+    /// <summary>Path of the <c>ssh.exe</c> to use; empty = Windows OpenSSH, then the PATH (SPEC FR-79).</summary>
+    [ObservableProperty] private string? _sshClientPath;
+
+    /// <summary>
+    /// Harbor's own terminal (true, default) or OpenSSH (false) opens SSH connections; read when connecting, so a change
+    /// needs no restart (SPEC FR-83, ADR-0060).
+    /// </summary>
+    [ObservableProperty] private bool _useHarborTerminal;
+
+    /// <summary>The OpenSSH half of <see cref="UseHarborTerminal"/>, for the radio buttons.</summary>
+    public bool UseOpenSsh
+    {
+        get => !UseHarborTerminal;
+        set => UseHarborTerminal = !value;
+    }
+
+    partial void OnUseHarborTerminalChanged(bool value) => OnPropertyChanged(nameof(UseOpenSsh));
+
+    /// <summary>The app's own known_hosts file, shown on the SSH tab (SPEC FR-80).</summary>
+    public string KnownHostsPath => AppPaths.KnownHostsFile;
+
+    [RelayCommand]
+    private void BrowseSshClient()
+    {
+        if (_dialogs?.PickExecutable(SshClientPath) is { } path) SshClientPath = path;
+    }
+
+    // Opens the folder of the app's known_hosts file; it is created first so Explorer has something to show.
+    [RelayCommand]
+    private static void OpenSshFolder()
+    {
+        System.IO.Directory.CreateDirectory(AppPaths.SshDirectory);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppPaths.SshDirectory) { UseShellExecute = true });
+    }
+
     public string DataDirectory => AppPaths.DataDirectory + (AppPaths.IsPortable ? "  (portable mode)" : "");
 
     [ObservableProperty]
@@ -347,8 +387,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Writes the dialog into the settings. Returns whether anything besides the theme and the size of text and icons
-    /// changed, i.e. whether the app must restart to apply it; those two apply live (SPEC FR-08, FR-77).
+    /// Writes the dialog into the settings. Returns whether anything besides the theme, the size of text and icons and
+    /// the SSH terminal changed, i.e. whether the app must restart to apply it; those apply live (SPEC FR-08, FR-77,
+    /// FR-83).
     /// </summary>
     public bool Apply()
     {
@@ -379,20 +420,22 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings.KeepCredentialAfterLaunch = KeepCredential;
         _settings.ConfirmProductionConnect = ConfirmProductionConnect;
         _settings.ConnectInHarborWindow = ConnectInHarborWindow;
+        _settings.SshClientPath = string.IsNullOrWhiteSpace(SshClientPath) ? null : SshClientPath.Trim(); // SPEC FR-79
+        _settings.SshTerminal = UseHarborTerminal ? SshTerminal.Harbor : SshTerminal.OpenSsh; // SPEC FR-83
         return SnapshotWithoutTheme() != before;
     }
 
     private string SnapshotWithoutTheme()
     {
-        var (theme, scale) = (_settings.Theme, _settings.UiScale);
-        (_settings.Theme, _settings.UiScale) = (default, default);
+        var (theme, scale, terminal) = (_settings.Theme, _settings.UiScale, _settings.SshTerminal);
+        (_settings.Theme, _settings.UiScale, _settings.SshTerminal) = (default, default, default);
         try
         {
             return SettingsStore.Serialize(_settings);
         }
         finally
         {
-            (_settings.Theme, _settings.UiScale) = (theme, scale);
+            (_settings.Theme, _settings.UiScale, _settings.SshTerminal) = (theme, scale, terminal);
         }
     }
 

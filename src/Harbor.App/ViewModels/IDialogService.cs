@@ -39,8 +39,26 @@ public interface IDialogService
     /// <summary>Files to download from <paramref name="remoteFolder"/>, a connected UNC folder (SPEC FR-60).</summary>
     string[]? PickFilesToDownload(string remoteFolder);
 
+    /// <summary>Picks an SSH private key file (SPEC FR-78); <paramref name="current"/> is the path now set, if any.</summary>
+    string? PickPrivateKeyFile(string? current);
+
+    /// <summary>Picks a program, e.g. <c>ssh.exe</c> (SPEC FR-79); <paramref name="current"/> is the path now set, if any.</summary>
+    string? PickExecutable(string? current);
+
+    /// <summary>
+    /// Asks the user for something ssh prompts for that the stored secret does not answer (a one-time code, a second
+    /// password), masked (SPEC FR-79). <c>null</c> when cancelled.
+    /// </summary>
+    string? AskSshPrompt(string entryName, string prompt);
+
     string? PickFolder(string title, string? initialFolder);
 
     /// <summary>Shows the File transfer window (one, not modal). SPEC FR-60</summary>
     void ShowTransfers(TransfersViewModel transfers);
+
+    /// <summary>
+    /// Shows a non-modal SFTP file explorer (SPEC FR-81); <paramref name="create"/> builds its view model with the window's
+    /// own dialogs.
+    /// </summary>
+    void ShowSftp(Func<ISftpDialogs, SftpViewModel> create);
 }
