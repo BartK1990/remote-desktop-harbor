@@ -90,7 +90,7 @@
     <KeyBinding Key="C" Modifiers="Ctrl+Shift" Command="{Binding CopyPasswordCommand}" />
     <KeyBinding Key="U" Modifiers="Ctrl+Shift" Command="{Binding CopyUserNameCommand}" />
     <KeyBinding Key="H" Modifiers="Ctrl+Shift" Command="{Binding CopyHostCommand}" />
-    <!-- SPEC FR-60, FR-80: file transfer for RDP and other entries, the SFTP explorer for an SSH connection -->
+    <!-- SPEC FR-60, FR-81: file transfer for RDP and other entries, the SFTP explorer for an SSH connection -->
     <KeyBinding Key="T" Modifiers="Ctrl+Shift" Command="{Binding TransferOrBrowseFilesCommand}" />
     <KeyBinding Key="D" Modifiers="Ctrl+Shift" Command="{Binding DuplicateCommand}" />
     <!-- Entry list size (SPEC FR-55, ADR-0034): Ctrl+Plus / Ctrl+Minus zoom the rows, Ctrl+0 resets to 100 %. -->
@@ -558,7 +558,7 @@
             <Separator />
             <MenuItem Header="Transfer files…" Command="{Binding TransferFilesCommand}" InputGestureText="Ctrl+Shift+T"
                       Visibility="{Binding ShowRdpActions, Converter={StaticResource BoolToVisibility}}" />
-            <!-- SPEC FR-80 -->
+            <!-- SPEC FR-81 -->
             <MenuItem Header="Browse files (SFTP)…" Command="{Binding BrowseFilesCommand}" InputGestureText="Ctrl+Shift+T"
                       Visibility="{Binding ShowSshActions, Converter={StaticResource BoolToVisibility}}" />
             <MenuItem Header="Move to this PC only…" Command="{Binding MoveToLocalCommand}"
@@ -690,7 +690,7 @@
                   <c:SymbolIcon Style="{StaticResource Harbor.ButtonIcon}" Kind="ChevronDown" Size="10" />
                 </Button>
               </StackPanel>
-              <!-- SPEC FR-80: the SFTP file explorer of an SSH connection -->
+              <!-- SPEC FR-81: the SFTP file explorer of an SSH connection -->
               <Button Style="{StaticResource Harbor.Button}" Command="{Binding BrowseFilesCommand}" Margin="0,0,6,6"
                       Visibility="{Binding ShowSshActions, Converter={StaticResource BoolToVisibility}}"
                       ToolTip="Browse the files of this host over SFTP (Ctrl+Shift+T)">
@@ -873,7 +873,7 @@
               </StackPanel>
             </Border>
 
-            <!-- SSH: how the connection signs in, in place of the RDP profile (SPEC FR-77). -->
+            <!-- SSH: how the connection signs in, in place of the RDP profile (SPEC FR-78). -->
             <Border Style="{StaticResource Harbor.Card}" Visibility="{Binding IsSsh, Converter={StaticResource BoolToVisibility}}">
               <StackPanel>
                 <TextBlock Text="SSH" Style="{StaticResource Harbor.Text.Caption}" />

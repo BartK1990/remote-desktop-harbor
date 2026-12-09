@@ -8,7 +8,7 @@ namespace Harbor.Windows.Ssh;
 /// Starts <c>ssh.exe</c> in its own console window. From OpenSSH 8.4 the stored password / passphrase (and any other
 /// prompt) is handed over through <c>SSH_ASKPASS</c> with <c>SSH_ASKPASS_REQUIRE=force</c>: ssh runs the app's exe in
 /// helper mode, which asks this process over a named pipe (<see cref="AskPassServer"/>). The secret is never on a command
-/// line or in the environment. Older clients ask in the console. SPEC FR-78, NFR-12, ADR-0057
+/// line or in the environment. Older clients ask in the console. SPEC FR-79, NFR-12, ADR-0059
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class SshLauncher(string? configuredClientPath, string askPassExecutable, Action<Exception>? onError = null) : ISshLauncher

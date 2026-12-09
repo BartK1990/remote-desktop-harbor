@@ -46,13 +46,13 @@ public sealed partial class EntryViewModel : TreeNodeViewModel
     public bool IsRdpConnection => Model.Kind == EntryKind.RdpConnection;
     public bool IsCredentialOnly => Model.Kind == EntryKind.CredentialOnly;
 
-    /// <summary>Whether Connect does anything: an RDP connection or an SSH connection with a host. SPEC FR-03, FR-77</summary>
+    /// <summary>Whether Connect does anything: an RDP connection or an SSH connection with a host. SPEC FR-03, FR-78</summary>
     public bool CanConnect => Model.CanConnect;
 
-    /// <summary>An SSH connection (SPEC FR-77): opens a terminal, browses files over SFTP, never opens Remote Desktop.</summary>
+    /// <summary>An SSH connection (SPEC FR-78): opens a terminal, browses files over SFTP, never opens Remote Desktop.</summary>
     public bool IsSsh => Model.Kind == EntryKind.Ssh;
 
-    /// <summary>How an SSH connection signs in, for the details pane's SSH card (SPEC FR-77); empty for other kinds.</summary>
+    /// <summary>How an SSH connection signs in, for the details pane's SSH card (SPEC FR-78); empty for other kinds.</summary>
     public string SshAuthenticationText
     {
         get

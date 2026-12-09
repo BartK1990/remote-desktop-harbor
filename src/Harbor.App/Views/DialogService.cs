@@ -82,7 +82,7 @@ public sealed class DialogService : IDialogService
         return dialog.ShowDialog(Owner) == true ? dialog.FileNames : null;
     }
 
-    // SPEC FR-77
+    // SPEC FR-78
     public string? PickPrivateKeyFile(string? current)
     {
         var dialog = new OpenFileDialog { Filter = "Private keys|*.pem;*.key;id_*;*|All files|*.*", Title = "SSH private key file" };
@@ -100,7 +100,7 @@ public sealed class DialogService : IDialogService
 
     private static string DefaultSshFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh");
 
-    // SPEC FR-78
+    // SPEC FR-79
     public string? PickExecutable(string? current)
     {
         var dialog = new OpenFileDialog { Filter = "Programs (*.exe)|*.exe|All files (*.*)|*.*", Title = "SSH client (ssh.exe)" };
@@ -112,7 +112,7 @@ public sealed class DialogService : IDialogService
         return dialog.ShowDialog(Owner) == true ? dialog.FileName : null;
     }
 
-    // SPEC FR-78: what ssh asks and the stored password does not answer (a one-time code, a second password).
+    // SPEC FR-79: what ssh asks and the stored password does not answer (a one-time code, a second password).
     public string? AskSshPrompt(string entryName, string prompt)
     {
         var dialog = new SshPromptWindow(entryName, prompt) { Owner = Owner };
@@ -141,7 +141,7 @@ public sealed class DialogService : IDialogService
         _transfers.Activate();
     }
 
-    // SPEC FR-80: one window per call, owned by the main window so it stays above it; its dialogs belong to it.
+    // SPEC FR-81: one window per call, owned by the main window so it stays above it; its dialogs belong to it.
     public void ShowSftp(Func<ISftpDialogs, SftpViewModel> create)
     {
         var dialogs = new SftpDialogAdapter();

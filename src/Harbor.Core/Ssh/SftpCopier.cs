@@ -19,7 +19,7 @@ public enum SftpCopyState
     Cancelled,
 }
 
-/// <summary>One file of an SFTP copy, as listed in the explorer's copy list. SPEC FR-81</summary>
+/// <summary>One file of an SFTP copy, as listed in the explorer's copy list. SPEC FR-82</summary>
 public sealed class SftpCopyJob
 {
     public Guid Id { get; init; } = Guid.NewGuid();
@@ -43,7 +43,7 @@ public sealed class SftpCopyJob
 /// Plans and runs SFTP copies over an <see cref="IRemoteFileSystem"/>. Each file is written to
 /// <c>&lt;name&gt;.harbor-part</c> and renamed when complete; after a dropped connection (<see cref="IOException"/>) the
 /// copy reconnects and continues from the end of the partial file, until nothing was copied for
-/// <see cref="GiveUpAfter"/>. Cancel deletes the partial file. SPEC FR-80, FR-81, ADR-0057
+/// <see cref="GiveUpAfter"/>. Cancel deletes the partial file. SPEC FR-81, FR-82, ADR-0059
 /// </summary>
 public sealed class SftpCopier(IRemoteFileSystem remote, Func<TimeSpan, CancellationToken, Task>? delay = null, TimeProvider? time = null)
 {
@@ -53,7 +53,7 @@ public sealed class SftpCopier(IRemoteFileSystem remote, Func<TimeSpan, Cancella
 
     private readonly TimeProvider clock = time ?? TimeProvider.System;
 
-    /// <summary>How long a copy may go without copying a byte before it fails. SPEC FR-81</summary>
+    /// <summary>How long a copy may go without copying a byte before it fails. SPEC FR-82</summary>
     public static TimeSpan GiveUpAfter { get; } = TimeSpan.FromMinutes(10);
 
     /// <summary>

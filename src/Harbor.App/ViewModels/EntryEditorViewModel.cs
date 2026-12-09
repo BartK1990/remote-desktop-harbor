@@ -34,7 +34,7 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
         _port = original.Port;
         _domain = original.Domain;
         _userName = original.UserName;
-        // SPEC FR-77: the settings text of an SSH entry holds ssh lines only; the RDP form starts empty then.
+        // SPEC FR-78: the settings text of an SSH entry holds ssh lines only; the RDP form starts empty then.
         if (original.Kind == EntryKind.Ssh)
         {
             var ssh = SshOptions.Parse(original.RdpSettings);
@@ -70,7 +70,7 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
     [NotifyPropertyChangedFor(nameof(IsRdpConnection), nameof(IsCredentialOnly), nameof(IsOther), nameof(IsSsh), nameof(PasswordLabel))]
     private EntryKind _kind;
 
-    // SPEC FR-77: switching to or from SSH swaps the port while it still has the other kind's default.
+    // SPEC FR-78: switching to or from SSH swaps the port while it still has the other kind's default.
     partial void OnKindChanged(EntryKind oldValue, EntryKind newValue)
     {
         var (was, now) = (ConnectionEntry.DefaultPortFor(oldValue), ConnectionEntry.DefaultPortFor(newValue));
@@ -206,17 +206,17 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
         set { if (value) Kind = EntryKind.Other; }
     }
 
-    /// <summary>SSH connection (SPEC FR-77): no domain, an SSH tab instead of the RDP ones.</summary>
+    /// <summary>SSH connection (SPEC FR-78): no domain, an SSH tab instead of the RDP ones.</summary>
     public bool IsSsh
     {
         get => Kind == EntryKind.Ssh;
         set { if (value) Kind = EntryKind.Ssh; }
     }
 
-    /// <summary>The key's passphrase is the password of an SSH entry that signs in with a key (SPEC FR-77).</summary>
+    /// <summary>The key's passphrase is the password of an SSH entry that signs in with a key (SPEC FR-78).</summary>
     public string PasswordLabel => IsSsh ? "Password (or key passphrase)" : "Password";
 
-    // ------------------------------------------------------------------ SSH tab (SPEC FR-77, ADR-0057)
+    // ------------------------------------------------------------------ SSH tab (SPEC FR-78, ADR-0059)
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSshPassword), nameof(IsSshKey), nameof(IsSshAgent))]
@@ -278,7 +278,7 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
         else if (Accounts.Any(a => string.IsNullOrWhiteSpace(a.UserName))) Fail("Each additional account needs a user name.", "Accounts", "");
         else if (DuplicateAccount() is { } duplicate) Fail($"The account {duplicate} is listed more than once.", "Accounts", "");
         else if (IsSsh && SshAuthentication == SshAuthentication.PrivateKey && string.IsNullOrWhiteSpace(SshKeyFile))
-            Fail("Choose the private key file.", "SSH", "SshKeyFileBox"); // SPEC FR-77
+            Fail("Choose the private key file.", "SSH", "SshKeyFileBox"); // SPEC FR-78
         else if (IsRdpConnection && RdpSettings.Validate() is { } rdpError) Fail(rdpError, "Display", "");
         return Error is null;
     }
@@ -301,7 +301,7 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
             (Host, Port) = (h, p);
         }
 
-        if (IsSsh) return; // SPEC FR-77: SSH user names have no domain, DOMAIN\user is kept as typed
+        if (IsSsh) return; // SPEC FR-78: SSH user names have no domain, DOMAIN\user is kept as typed
 
         if (string.IsNullOrWhiteSpace(Domain) && UserName?.Trim() is { Length: > 0 } user && EntryInput.SplitDomainUser(user) is ({ } d, var u))
         {
@@ -333,7 +333,7 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
         Port = Port,
         Domain = IsSsh || string.IsNullOrWhiteSpace(Domain) ? null : Domain.Trim(),
         UserName = string.IsNullOrWhiteSpace(UserName) ? null : UserName.Trim(),
-        // SPEC FR-77: an SSH entry keeps only its ssh lines in the settings text; the RDP form writes nothing.
+        // SPEC FR-78: an SSH entry keeps only its ssh lines in the settings text; the RDP form writes nothing.
         RdpSettings = IsSsh ? new SshOptions(SshAuthentication, SshKeyFile).WriteTo(null)
             : !IsRdpConnection ? null : SplitRdpSettings().Shared,
         Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes,

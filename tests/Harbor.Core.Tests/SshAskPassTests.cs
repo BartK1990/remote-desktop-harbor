@@ -3,7 +3,7 @@ using Harbor.Core.Ssh;
 
 namespace Harbor.Core.Tests;
 
-// SPEC FR-78: the askpass hand-off protocol and answering rules.
+// SPEC FR-79: the askpass hand-off protocol and answering rules.
 public class SshAskPassTests
 {
     [Fact]

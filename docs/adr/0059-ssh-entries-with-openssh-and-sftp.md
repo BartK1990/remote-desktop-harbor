@@ -1,8 +1,8 @@
-# ADR-0057: SSH entries open Windows OpenSSH with an askpass hand-off; files go through SSH.NET SFTP
+# ADR-0059: SSH entries open Windows OpenSSH with an askpass hand-off; files go through SSH.NET SFTP
 
 * Status: Accepted
 * Date: 2026-12-09
-* Requirements: FR-03, FR-77, FR-78, FR-79, FR-80, FR-81, NFR-12
+* Requirements: FR-03, FR-78, FR-79, FR-80, FR-81, FR-82, NFR-12
 
 ## Context
 

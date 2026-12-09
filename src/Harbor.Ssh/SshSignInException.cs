@@ -2,7 +2,7 @@ namespace Harbor.Ssh;
 
 /// <summary>
 /// The sign-in cannot succeed: a key cannot be used, the host key is not trusted or the server refused the credentials.
-/// The message is meant to be shown to the user. SPEC FR-77, FR-79
+/// The message is meant to be shown to the user. SPEC FR-78, FR-80
 /// </summary>
 public sealed class SshSignInException : Exception
 {

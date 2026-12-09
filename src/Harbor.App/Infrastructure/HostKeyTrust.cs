@@ -8,7 +8,7 @@ namespace Harbor.App.Infrastructure;
 
 /// <summary>
 /// Checks the SSH host key of an entry before the terminal or the file explorer signs in, and asks the user about new or
-/// changed keys (SPEC FR-79, ADR-0057). The key is looked up in the app's own <c>ssh\known_hosts</c> and in the user's
+/// changed keys (SPEC FR-80, ADR-0059). The key is looked up in the app's own <c>ssh\known_hosts</c> and in the user's
 /// <c>%USERPROFILE%\.ssh\known_hosts</c>; trusted keys are written to the app's file only.
 /// </summary>
 internal sealed class HostKeyTrust(IDialogService dialogs)

@@ -6,7 +6,7 @@
         Title="SSH asks" Width="440" SizeToContent="Height"
         Icon="/Assets/AppIcon.ico"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize">
-  <!-- Own title bar with Close only (SPEC FR-52, ADR-0029). SPEC FR-78: asks for what ssh prompts for and the stored secret does not answer. -->
+  <!-- Own title bar with Close only (SPEC FR-52, ADR-0029). SPEC FR-79: asks for what ssh prompts for and the stored secret does not answer. -->
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
   </WindowChrome.WindowChrome>

@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Harbor.Core.Ssh;
 
-/// <summary>How a server's host key compares with the known hosts. SPEC FR-79</summary>
+/// <summary>How a server's host key compares with the known hosts. SPEC FR-80</summary>
 public enum HostKeyStatus
 {
     /// <summary>No line names this host with this key type.</summary>
@@ -30,7 +30,7 @@ public sealed record HostKeyCheck(HostKeyStatus Status, IReadOnlyList<string> Ex
 /// <summary>
 /// Reads and writes OpenSSH <c>known_hosts</c> files: plain, <c>[host]:port</c> and hashed (<c>|1|</c>) names,
 /// wildcards, negation and <c>@revoked</c>; <c>@cert-authority</c> lines are ignored. OS-neutral and pure apart from
-/// <see cref="Load"/>, <see cref="Append"/> and <see cref="Replace"/>. SPEC FR-79, ADR-0057
+/// <see cref="Load"/>, <see cref="Append"/> and <see cref="Replace"/>. SPEC FR-80, ADR-0059
 /// </summary>
 public sealed class KnownHosts
 {

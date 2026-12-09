@@ -1,12 +1,12 @@
 namespace Harbor.Core.Ssh;
 
-/// <summary>One entry of a remote folder. SPEC FR-80</summary>
+/// <summary>One entry of a remote folder. SPEC FR-81</summary>
 public sealed record RemoteItem(string Name, string FullPath, bool IsDirectory, bool IsSymbolicLink, long Length, DateTime LastWriteUtc, string Permissions);
 
 /// <summary>
 /// The remote side of an SFTP copy (implemented over SSH.NET in <c>Harbor.Ssh</c>, faked in tests). Paths are POSIX
 /// (<see cref="RemotePath"/>). Connection problems surface as <see cref="IOException"/>, which the copier retries after
-/// <see cref="ReconnectAsync"/>; any other exception is final. SPEC FR-80, FR-81, ADR-0057
+/// <see cref="ReconnectAsync"/>; any other exception is final. SPEC FR-81, FR-82, ADR-0059
 /// </summary>
 public interface IRemoteFileSystem
 {

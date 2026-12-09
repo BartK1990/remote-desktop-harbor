@@ -19,7 +19,7 @@ public sealed record ImportResult(IReadOnlyList<ImportedEntry> Entries, int Skip
 
 /// <summary>
 /// Reads the CSV export of Devolutions Remote Desktop Manager (File → Export → Export entries (CSV)).
-/// RDP sessions become RDP connections, "SSH Shell" entries SSH connections (SPEC FR-77), "Username and password" entries credentials-only entries and every other
+/// RDP sessions become RDP connections, "SSH Shell" entries SSH connections (SPEC FR-78), "Username and password" entries credentials-only entries and every other
 /// connection type (VNC, TeamViewer, web, VPN…) an <see cref="EntryKind.Other"/> entry that names the RDM type in its
 /// notes. Folders come from the <c>Group</c> column, so folder rows themselves are skipped. Columns are found by name,
 /// so their order and any extra columns do not matter. SPEC FR-54, ADR-0032, ADR-0033

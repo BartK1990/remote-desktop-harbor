@@ -7,7 +7,7 @@ namespace Harbor.Ssh;
 /// <summary>
 /// An interactive shell over SSH.NET for Harbor's own terminal: signs in to a host whose key the known hosts files hold,
 /// requests an <c>xterm-256color</c> pseudo-terminal and pumps bytes between it and a console (any pair of streams).
-/// OS-neutral; the console itself lives in <c>Harbor.Windows</c>. SPEC FR-82, FR-79, NFR-12, ADR-0058
+/// OS-neutral; the console itself lives in <c>Harbor.Windows</c>. SPEC FR-83, FR-80, NFR-12, ADR-0060
 /// </summary>
 public sealed class SshTerminalSession : IDisposable
 {
@@ -21,7 +21,7 @@ public sealed class SshTerminalSession : IDisposable
     /// <summary>
     /// Connects and signs in. Only a host key that <paramref name="knownHostsFiles"/> list as known for the host is accepted;
     /// anything else aborts with <see cref="SshSignInException"/> (the app asked the user before starting the terminal,
-    /// SPEC FR-79). Keyboard-interactive prompts that the stored password does not answer go to
+    /// SPEC FR-80). Keyboard-interactive prompts that the stored password does not answer go to
     /// <paramref name="ask"/> (prompt text, whether the answer is echoed); a <c>null</c> answer leaves the prompt empty.
     /// Problems reaching the server surface as <see cref="IOException"/>.
     /// </summary>
@@ -109,7 +109,7 @@ public sealed class SshTerminalSession : IDisposable
     }
 }
 
-/// <summary>The byte pumps of Harbor's terminal, on plain streams so they are testable without a server. SPEC FR-82, ADR-0058</summary>
+/// <summary>The byte pumps of Harbor's terminal, on plain streams so they are testable without a server. SPEC FR-83, ADR-0060</summary>
 internal static class TerminalPump
 {
     internal const int BufferSize = 16 * 1024;

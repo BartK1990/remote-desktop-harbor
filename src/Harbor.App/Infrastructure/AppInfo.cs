@@ -24,7 +24,7 @@ public static class AppInfo
     public static string? Commit { get; } =
         Informational.Split('+') is [_, var sha, ..] && sha.Length > 0 ? sha[..Math.Min(7, sha.Length)] : null;
 
-    /// <summary>This exe: ssh runs it as its <c>SSH_ASKPASS</c> helper (SPEC FR-78, ADR-0057).</summary>
+    /// <summary>This exe: ssh runs it as its <c>SSH_ASKPASS</c> helper (SPEC FR-79, ADR-0059).</summary>
     public static string ExecutablePath => Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "RemoteDesktopHarbor.exe");
 
     public static string Title => $"{ProductName} {Version}";

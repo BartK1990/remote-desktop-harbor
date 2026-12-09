@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace Harbor.App.Views;
 
-/// <summary>The dialogs of the SFTP explorer (SPEC FR-80, FR-53, ADR-0057), shown over the explorer window.</summary>
+/// <summary>The dialogs of the SFTP explorer (SPEC FR-81, FR-53, ADR-0059), shown over the explorer window.</summary>
 public sealed class SftpDialogAdapter(Window? owner = null) : ISftpDialogs
 {
     /// <summary>The window the dialogs open over; may be set after construction (the window needs the view model first).</summary>

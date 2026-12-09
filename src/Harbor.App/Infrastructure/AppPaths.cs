@@ -22,7 +22,7 @@ public static class AppPaths
     public static string TransfersDirectory => Path.Combine(DataDirectory, "transfers");
     /// <summary>Helper, plans and status of transfers through Remote Desktop; shared into the session (SPEC FR-63, ADR-0041).</summary>
     public static string RdpTransfersDirectory => Path.Combine(DataDirectory, "rdp-transfers");
-    /// <summary>SSH data: the app's known_hosts file (SPEC FR-79, ADR-0057).</summary>
+    /// <summary>SSH data: the app's known_hosts file (SPEC FR-80, ADR-0059).</summary>
     public static string SshDirectory => Path.Combine(DataDirectory, "ssh");
     public static string KnownHostsFile => Path.Combine(SshDirectory, "known_hosts");
     public static string LogFile => Path.Combine(DataDirectory, "logs", "harbor.log");

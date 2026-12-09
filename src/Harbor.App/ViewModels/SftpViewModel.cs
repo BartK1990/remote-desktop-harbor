@@ -11,7 +11,7 @@ using Harbor.Core.Transfer;
 
 namespace Harbor.App.ViewModels;
 
-/// <summary>The dialogs the SFTP explorer needs; implemented over the app's own windows. SPEC FR-80, FR-53</summary>
+/// <summary>The dialogs the SFTP explorer needs; implemented over the app's own windows. SPEC FR-81, FR-53</summary>
 public interface ISftpDialogs
 {
     string[]? PickFilesToUpload();
@@ -33,7 +33,7 @@ public enum SftpViewState
     Error,
 }
 
-/// <summary>A row of the explorer's list. SPEC FR-80</summary>
+/// <summary>A row of the explorer's list. SPEC FR-81</summary>
 public sealed class SftpItemViewModel(RemoteItem item)
 {
     public RemoteItem Item { get; } = item;
@@ -45,7 +45,7 @@ public sealed class SftpItemViewModel(RemoteItem item)
     public string Permissions => Item.Permissions;
 }
 
-/// <summary>A row of the copy list: one file. SPEC FR-81</summary>
+/// <summary>A row of the copy list: one file. SPEC FR-82</summary>
 public sealed partial class SftpCopyViewModel : ObservableObject
 {
     private static readonly TimeSpan SpeedAfter = TimeSpan.FromSeconds(2);
@@ -132,7 +132,7 @@ public sealed partial class SftpCopyViewModel : ObservableObject
 /// <summary>
 /// The SFTP file explorer of one entry and account: browse, upload, download, create, rename and delete, with the list
 /// of copies (one at a time, in order). Remote work is awaited; <paramref name="onUi"/> marshals changes made from the
-/// copy loop to the UI thread. SPEC FR-80, FR-81, FR-64, ADR-0057
+/// copy loop to the UI thread. SPEC FR-81, FR-82, FR-64, ADR-0059
 /// </summary>
 public sealed partial class SftpViewModel : ObservableObject, IAsyncDisposable
 {
@@ -576,7 +576,7 @@ public sealed partial class SftpViewModel : ObservableObject, IAsyncDisposable
         UpdateActive();
     }
 
-    /// <summary>Copies the files one at a time, in order (SPEC FR-81).</summary>
+    /// <summary>Copies the files one at a time, in order (SPEC FR-82).</summary>
     private async Task RunQueueAsync()
     {
         try
@@ -655,7 +655,7 @@ public sealed partial class SftpViewModel : ObservableObject, IAsyncDisposable
     // ---- closing -----------------------------------------------------------------------------------------------
 
     /// <summary>
-    /// <c>true</c> when the window may close: no copy is running, or the user chose to close anyway. SPEC FR-81
+    /// <c>true</c> when the window may close: no copy is running, or the user chose to close anyway. SPEC FR-82
     /// </summary>
     public bool ConfirmClose() =>
         !HasActiveCopies || _dialogs.ConfirmRisky("Copies running",

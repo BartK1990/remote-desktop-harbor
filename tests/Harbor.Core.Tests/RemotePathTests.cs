@@ -2,7 +2,7 @@ using Harbor.Core.Ssh;
 
 namespace Harbor.Core.Tests;
 
-// SPEC FR-80, FR-81: POSIX paths for SFTP.
+// SPEC FR-81, FR-82: POSIX paths for SFTP.
 public class RemotePathTests
 {
     [Theory]

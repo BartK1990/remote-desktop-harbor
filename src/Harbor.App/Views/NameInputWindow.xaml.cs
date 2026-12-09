@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace Harbor.App.Views;
 
-/// <summary>Asks for a name: a new folder or a rename in the SFTP explorer. SPEC FR-80</summary>
+/// <summary>Asks for a name: a new folder or a rename in the SFTP explorer. SPEC FR-81</summary>
 public partial class NameInputWindow : Window
 {
     public NameInputWindow(string title, string label, string initial)

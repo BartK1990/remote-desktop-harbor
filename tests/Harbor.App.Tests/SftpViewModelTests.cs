@@ -5,7 +5,7 @@ using Harbor.Core.Transfer;
 
 namespace Harbor.App.Tests;
 
-// SPEC FR-80, FR-81, ADR-0057: the SFTP explorer's view model over a fake remote file system.
+// SPEC FR-81, FR-82, ADR-0059: the SFTP explorer's view model over a fake remote file system.
 public class SftpViewModelTests
 {
     private sealed class FakeFs : IRemoteFileSystem, IDisposable

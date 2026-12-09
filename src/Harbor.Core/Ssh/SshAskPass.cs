@@ -5,7 +5,7 @@ using System.Text.Json.Serialization;
 
 namespace Harbor.Core.Ssh;
 
-/// <summary>What an askpass prompt of ssh is about. SPEC FR-78</summary>
+/// <summary>What an askpass prompt of ssh is about. SPEC FR-79</summary>
 public enum AskPassPromptKind
 {
     Password,
@@ -26,7 +26,7 @@ public sealed record AskPassResponse(bool Ok, string? Answer)
 /// <summary>
 /// Protocol and rules of the <c>SSH_ASKPASS</c> hand-off between ssh.exe's askpass helper (the app started in helper
 /// mode) and the running app. The transport (a named pipe open to the current user) lives in <c>Harbor.Windows</c>;
-/// messages are one UTF-8 JSON object per line. SPEC FR-78, NFR-12, ADR-0057
+/// messages are one UTF-8 JSON object per line. SPEC FR-79, NFR-12, ADR-0059
 /// </summary>
 public static class SshAskPass
 {
@@ -119,8 +119,8 @@ internal sealed partial class AskPassJsonContext : JsonSerializerContext;
 
 /// <summary>
 /// The answers of one ssh launch: the stored secret once for a password or passphrase prompt, the user for anything
-/// else, nothing for host key questions (the app checks host keys itself, SPEC FR-79) or a wrong token. At most
-/// <see cref="MaxAnswers"/> requests are answered. Thread-safe. SPEC FR-78
+/// else, nothing for host key questions (the app checks host keys itself, SPEC FR-80) or a wrong token. At most
+/// <see cref="MaxAnswers"/> requests are answered. Thread-safe. SPEC FR-79
 /// </summary>
 public sealed class AskPassSession(string token, string? secret, Func<string, Task<string?>> askUser)
 {

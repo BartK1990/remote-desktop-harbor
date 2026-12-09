@@ -2,7 +2,7 @@ using Harbor.Core.Model;
 
 namespace Harbor.Core.Tests;
 
-// SPEC FR-77, ADR-0057: the SSH entry kind.
+// SPEC FR-78, ADR-0059: the SSH entry kind.
 public class SshEntryTests
 {
     private static ConnectionEntry Ssh(string? host = "srv", int port = 22) =>

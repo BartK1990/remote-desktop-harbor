@@ -2,10 +2,10 @@ using System.Text;
 
 namespace Harbor.Core.Ssh;
 
-/// <summary>POSIX path helpers for the SFTP explorer; remote paths always use <c>/</c>. SPEC FR-80, FR-81</summary>
+/// <summary>POSIX path helpers for the SFTP explorer; remote paths always use <c>/</c>. SPEC FR-81, FR-82</summary>
 public static class RemotePath
 {
-    /// <summary>Suffix of the file a copy is written to until it is complete. SPEC FR-81</summary>
+    /// <summary>Suffix of the file a copy is written to until it is complete. SPEC FR-82</summary>
     public const string PartialSuffix = ".harbor-part";
 
     private const string InvalidNameChars = "<>:\"/\\|?*";

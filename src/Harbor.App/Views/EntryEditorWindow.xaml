@@ -41,7 +41,7 @@
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Margin" Value="0,4,0,0" />
       </Style>
-      <!-- SPEC FR-77: the SSH tab is only shown for an SSH connection. -->
+      <!-- SPEC FR-78: the SSH tab is only shown for an SSH connection. -->
       <Style x:Key="SshTab" TargetType="TabItem" BasedOn="{StaticResource Harbor.NavTab}">
         <Setter Property="Visibility" Value="{Binding IsSsh, Converter={StaticResource BoolToVisibility}}" />
       </Style>
@@ -155,7 +155,7 @@
                 <TextBlock Text="Domain" Style="{StaticResource FieldLabel}" />
                 <TextBox Text="{Binding Domain, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Harbor.MonoTextBox}" AutomationProperties.Name="Domain" />
               </StackPanel>
-              <!-- SPEC FR-77: SSH has no domain, the user name takes the whole row. -->
+              <!-- SPEC FR-78: SSH has no domain, the user name takes the whole row. -->
               <StackPanel Grid.Column="2">
                 <StackPanel.Style>
                   <Style TargetType="StackPanel">
@@ -247,7 +247,7 @@
                         <StackPanel.Style>
                           <Style TargetType="StackPanel">
                             <Style.Triggers>
-                              <!-- SPEC FR-77: no domain for SSH -->
+                              <!-- SPEC FR-78: no domain for SSH -->
                               <DataTrigger Binding="{Binding DataContext.IsSsh, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
                                 <Setter Property="Visibility" Value="Hidden" />
                               </DataTrigger>
@@ -292,7 +292,7 @@
         </ScrollViewer>
       </TabItem>
 
-      <!-- SPEC FR-77, ADR-0057: how an SSH connection signs in. -->
+      <!-- SPEC FR-78, ADR-0059: how an SSH connection signs in. -->
       <TabItem Header="SSH" Style="{StaticResource SshTab}">
         <ScrollViewer Style="{StaticResource TabScroller}">
           <StackPanel Style="{StaticResource TabPage}">

@@ -2,7 +2,7 @@ using Harbor.Ssh;
 
 namespace Harbor.Ssh.Tests;
 
-// SPEC FR-82, ADR-0058: the byte pumps of Harbor's terminal, without a server.
+// SPEC FR-83, ADR-0060: the byte pumps of Harbor's terminal, without a server.
 public class TerminalPumpTests
 {
     // Records writes and flushes like the remote shell stream would see them.

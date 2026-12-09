@@ -67,7 +67,7 @@ public class RdmCsvImportTests
         Assert.Equal(1, result.SkippedFolders);
     }
 
-    // SPEC FR-77: SSH Shell rows become SSH connections with port 22 by default.
+    // SPEC FR-78: SSH Shell rows become SSH connections with port 22 by default.
     [Fact]
     public void Ssh_shell_becomes_an_ssh_connection_with_port_22_by_default()
     {

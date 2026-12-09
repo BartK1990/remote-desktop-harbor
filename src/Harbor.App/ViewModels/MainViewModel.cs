@@ -308,7 +308,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         get
         {
-            // SPEC FR-77: an SSH connection opens a terminal; its user name has no domain.
+            // SPEC FR-78: an SSH connection opens a terminal; its user name has no domain.
             if (Selected is { IsSsh: true })
             {
                 return Selected.Model.SshUserNameFor(SelectedAccount?.Account) is { } sshUser ? $"Open SSH terminal as {sshUser}" : "Open SSH terminal";
@@ -318,15 +318,15 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
     }
 
-    /// <summary>Tooltip of the Connect button (SPEC FR-47, FR-78).</summary>
+    /// <summary>Tooltip of the Connect button (SPEC FR-47, FR-79).</summary>
     public string ConnectToolTip => Selected is { IsSsh: true }
         ? "Open Windows OpenSSH in its own window (Enter / double-click); the password is handed over in memory"
         : "Open in Remote Desktop (Enter / double-click; Shift+Enter: the other window, see Settings)";
 
-    /// <summary>The menu items and buttons for Remote Desktop only are hidden for an SSH connection (SPEC FR-77).</summary>
+    /// <summary>The menu items and buttons for Remote Desktop only are hidden for an SSH connection (SPEC FR-78).</summary>
     public bool ShowRdpActions => Selected is not { IsSsh: true };
 
-    /// <summary>The SFTP menu items and button are shown for an SSH connection only (SPEC FR-80).</summary>
+    /// <summary>The SFTP menu items and button are shown for an SSH connection only (SPEC FR-81).</summary>
     public bool ShowSshActions => Selected is { IsSsh: true };
 
     /// <summary>
@@ -908,7 +908,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     /// <summary>F2 and Del act on the selected smart group row too (SPEC FR-62); smart groups are personal, so also offline.</summary>
     private bool CanEditSelectionOrGroup => SelectedNode is SmartGroupViewModel ? IsReady : CanEditSelection;
-    private bool CanConnectSelection => HasSelection && Selected!.CanConnect; // SPEC FR-03, FR-77
+    private bool CanConnectSelection => HasSelection && Selected!.CanConnect; // SPEC FR-03, FR-78
 
     // Harbor's window and mstsc are Remote Desktop only.
     private bool CanConnectOtherWay => HasSelection && Selected!.CanLaunch;
@@ -929,7 +929,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private async Task ConnectSelectedAsync(bool inHarborWindow)
     {
         if (Selected is { IsSsh: true } ssh && SelectedAccount is { } sshAccount)
-            await ConnectSshAsync(ssh, sshAccount.AccountId); // SPEC FR-78
+            await ConnectSshAsync(ssh, sshAccount.AccountId); // SPEC FR-79
         else if (Selected is { } vm && SelectedAccount is { } accountVm)
             await ConnectEntryAsync(vm, accountVm.AccountId, null, inHarborWindow ? LaunchInHarborWindowAsync : null);
     }
@@ -1022,7 +1022,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>
-    /// SPEC FR-78, FR-79, FR-82: opens Harbor's terminal or Windows OpenSSH for <paramref name="vm"/> as
+    /// SPEC FR-79, FR-80, FR-83: opens Harbor's terminal or Windows OpenSSH for <paramref name="vm"/> as
     /// <paramref name="accountId"/>: the production question (no takeover question: SSH servers run sessions side by
     /// side), the host key check, then the terminal with the stored secret handed over in memory. Returns false when nothing was launched.
     /// </summary>
@@ -1041,7 +1041,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             // The agent and default keys need no secret; the rest hands over the password or key passphrase (NFR-12).
             var secret = options.Authentication == SshAuthentication.Agent ? null : _host.Workspace.RevealPassword(entry, account?.Id);
             Core.Rdp.IRdpSession session;
-            // SPEC FR-82: Harbor's terminal, except for the SSH agent, which its SSH library cannot reach (read now: live setting).
+            // SPEC FR-83: Harbor's terminal, except for the SSH agent, which its SSH library cannot reach (read now: live setting).
             if (Settings.SshTerminal == SshTerminal.Harbor && options.Authentication != SshAuthentication.Agent)
             {
                 var user = accountName ?? Environment.UserName; // like ssh: the Windows user name when the entry names none
@@ -1079,7 +1079,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>
-    /// Reads and checks the SSH host key of <paramref name="entry"/> and asks about new or changed keys (SPEC FR-79). Used
+    /// Reads and checks the SSH host key of <paramref name="entry"/> and asks about new or changed keys (SPEC FR-80). Used
     /// by the terminal and by the SFTP file explorer; <c>false</c> means do not connect.
     /// </summary>
     internal Task<bool> EnsureHostKeyAsync(ConnectionEntry entry) => _hostKeys.EnsureAsync(entry);
@@ -1676,7 +1676,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private TransfersViewModel? _transfers;
 
-    // SPEC FR-77: Remote Desktop file transfer does not apply to SSH connections (SFTP does, FR-80).
+    // SPEC FR-78: Remote Desktop file transfer does not apply to SSH connections (SFTP does, FR-81).
     private bool CanTransferFiles => HasSelection && !Selected!.IsSsh && !string.IsNullOrWhiteSpace(Selected.Model.Host);
 
     /// <summary>Opens the File transfer window for the selected entry and account.</summary>
@@ -1690,7 +1690,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         _dialogs.ShowTransfers(_transfers);
     }
 
-    // ------------------------------------------------------------------ SFTP file explorer (SPEC FR-80)
+    // ------------------------------------------------------------------ SFTP file explorer (SPEC FR-81)
 
     private bool CanBrowseFiles => HasSelection && Selected!.IsSsh && !string.IsNullOrWhiteSpace(Selected.Model.Host);
 
@@ -1701,7 +1701,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         if (Selected is { } vm) OpenSftpExplorer(vm, SelectedAccount?.AccountId);
     }
 
-    // Ctrl+Shift+T: the file transfer window (SPEC FR-60) for RDP and other entries, the SFTP explorer (SPEC FR-80) for SSH.
+    // Ctrl+Shift+T: the file transfer window (SPEC FR-60) for RDP and other entries, the SFTP explorer (SPEC FR-81) for SSH.
     private bool CanTransferOrBrowseFiles => Selected is { IsSsh: true } ? CanBrowseFiles : CanTransferFiles;
 
     [RelayCommand(CanExecute = nameof(CanTransferOrBrowseFiles))]
@@ -1712,8 +1712,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>
-    /// Opens the SFTP file explorer (SPEC FR-80, FR-81, ADR-0057) for <paramref name="vm"/> as <paramref name="accountId"/>,
-    /// after the host key check (SPEC FR-79). The session signs in with the password, key file or default keys in memory
+    /// Opens the SFTP file explorer (SPEC FR-81, FR-82, ADR-0059) for <paramref name="vm"/> as <paramref name="accountId"/>,
+    /// after the host key check (SPEC FR-80). The session signs in with the password, key file or default keys in memory
     /// only (NFR-12) and trusts exactly the keys now in the known hosts files.
     /// </summary>
     private async void OpenSftpExplorer(EntryViewModel vm, Guid? accountId)

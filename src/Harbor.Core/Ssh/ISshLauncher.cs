@@ -4,7 +4,7 @@ namespace Harbor.Core.Ssh;
 
 /// <summary>
 /// What to start ssh for: the spec, the stored secret (password or key passphrase, if any) and the callback that asks the
-/// user for anything else ssh prompts for. SPEC FR-78, NFR-12, ADR-0057
+/// user for anything else ssh prompts for. SPEC FR-79, NFR-12, ADR-0059
 /// </summary>
 public sealed record SshLaunchRequest(SshLaunchSpec Spec, string? Secret, Func<string, Task<string?>> AskUser)
 {
@@ -21,7 +21,7 @@ public interface ISshSession : IRdpSession
     bool HandsOverPassword { get; }
 }
 
-/// <summary>Starts <c>ssh.exe</c> in its own console window. SPEC FR-78, ADR-0057</summary>
+/// <summary>Starts <c>ssh.exe</c> in its own console window. SPEC FR-79, ADR-0059</summary>
 public interface ISshLauncher
 {
     Task<ISshSession> LaunchAsync(SshLaunchRequest request, CancellationToken cancellationToken = default);

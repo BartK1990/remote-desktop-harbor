@@ -1,12 +1,12 @@
-# ADR-0058: Harbor's own SSH terminal: the exe as a console process that joins SSH.NET to a VT console
+# ADR-0060: Harbor's own SSH terminal: the exe as a console process that joins SSH.NET to a VT console
 
 * Status: Accepted
 * Date: 2026-12-09
-* Requirements: FR-78, FR-82, NFR-07, NFR-12
+* Requirements: FR-79, FR-83, NFR-07, NFR-12
 
 ## Context
 
-ADR-0057 opens SSH connections in Windows OpenSSH and hands the password over with `SSH_ASKPASS`. That needs
+ADR-0059 opens SSH connections in Windows OpenSSH and hands the password over with `SSH_ASKPASS`. That needs
 `SSH_ASKPASS_REQUIRE`, i.e. OpenSSH 8.4+; the OpenSSH that comes with Windows 10 is 8.1, so there the user has to type
 or paste the password. Shipping or downloading a newer ssh.exe is a binary to keep up to date and a supply-chain risk.
 
@@ -30,7 +30,7 @@ Option 3, as the default (`SshTerminal = Harbor`); OpenSSH stays available in Se
   loops (console input bytes → channel; channel → console output) and a size poll (`ChangeWindowSize`).
 * The console: code page 65001, `ENABLE_VIRTUAL_TERMINAL_PROCESSING` on output; on input
   `ENABLE_VIRTUAL_TERMINAL_INPUT` without line input, echo or processed input, so Ctrl+C reaches the server.
-* Host keys: the app checks and asks (ADR-0057) before starting the process; the process accepts only a key that the
+* Host keys: the app checks and asks (ADR-0059) before starting the process; the process accepts only a key that the
   known hosts files then hold, so a key swapped in between is refused.
 * A separate process per session: a process has one console, and a crash in one session never takes the app down.
 

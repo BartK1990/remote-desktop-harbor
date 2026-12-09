@@ -10,7 +10,7 @@ namespace Harbor.Windows.Ssh;
 /// The console of Harbor's terminal process, set up as a terminal: UTF-8, virtual terminal processing on output and
 /// virtual terminal input without line editing, echo or Ctrl+C handling, so every key reaches the server. The process
 /// starts without std handles (a GUI-subsystem exe), so <c>AllocConsole</c> opens the window and the streams are opened
-/// on <c>CONIN$</c> / <c>CONOUT$</c>. Modes are restored on dispose. SPEC FR-82, ADR-0058
+/// on <c>CONIN$</c> / <c>CONOUT$</c>. Modes are restored on dispose. SPEC FR-83, ADR-0060
 /// </summary>
 [SupportedOSPlatform("windows")]
 internal sealed class TerminalConsole : IDisposable

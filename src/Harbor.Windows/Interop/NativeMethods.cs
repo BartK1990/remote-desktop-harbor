@@ -75,7 +75,7 @@ internal static unsafe partial class NativeMethods
         return GetUserNameEx(format, buffer, ref size) && size > 0 ? new string(buffer, 0, (int)size) : null;
     }
 
-    // ---------------------------------------------------------------- Console (kernel32.dll), SPEC FR-82, ADR-0058
+    // ---------------------------------------------------------------- Console (kernel32.dll), SPEC FR-83, ADR-0060
 
     internal const uint GENERIC_READ = 0x80000000;
     internal const uint GENERIC_WRITE = 0x40000000;

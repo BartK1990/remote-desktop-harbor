@@ -3,7 +3,7 @@ using Harbor.Core.Ssh;
 
 namespace Harbor.Core.Tests;
 
-// SPEC FR-82, ADR-0058: the hand-off protocol to Harbor's terminal process.
+// SPEC FR-83, ADR-0060: the hand-off protocol to Harbor's terminal process.
 public class SshTerminalLaunchTests
 {
     private static readonly SshTerminalLaunch Launch = new("srv.example", 2222, "root", SshAuthentication.PrivateKey,

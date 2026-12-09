@@ -279,11 +279,11 @@
         </ScrollViewer>
       </TabItem>
 
-      <!-- SPEC FR-45, FR-78, FR-79, ADR-0057 -->
+      <!-- SPEC FR-45, FR-79, FR-80, ADR-0059 -->
       <TabItem Header="SSH">
         <ScrollViewer Style="{StaticResource TabScroller}">
           <StackPanel Style="{StaticResource TabPage}">
-            <!-- SPEC FR-82, ADR-0058: applies live, no restart -->
+            <!-- SPEC FR-83, ADR-0060: applies live, no restart -->
             <TextBlock Text="Open SSH connections in" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
             <RadioButton GroupName="SshTerminal" Content="Harbor's terminal" IsChecked="{Binding UseHarborTerminal}" Margin="0,2" />
             <TextBlock Style="{StaticResource Hint}" Margin="22,0,0,4"

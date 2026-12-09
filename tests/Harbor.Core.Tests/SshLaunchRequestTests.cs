@@ -5,7 +5,7 @@ namespace Harbor.Core.Tests;
 
 public sealed class SshLaunchRequestTests
 {
-    // SPEC FR-78, NFR-12: a launch request never prints its secret.
+    // SPEC FR-79, NFR-12: a launch request never prints its secret.
     [Fact]
     public void ToString_does_not_contain_the_secret()
     {

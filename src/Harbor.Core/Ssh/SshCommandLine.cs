@@ -3,12 +3,12 @@ using System.Text.RegularExpressions;
 
 namespace Harbor.Core.Ssh;
 
-/// <summary>What <c>ssh.exe</c> is started for. SPEC FR-78</summary>
+/// <summary>What <c>ssh.exe</c> is started for. SPEC FR-79</summary>
 public sealed record SshLaunchSpec(string Host, int Port, string? UserName, SshOptions Options, IReadOnlyList<string> KnownHostsFiles);
 
 /// <summary>
 /// Builds the <c>ssh.exe</c> arguments (pure, OS-neutral). A password is never part of them: it goes through
-/// <c>SSH_ASKPASS</c> (<see cref="SshAskPass"/>). SPEC FR-78, NFR-12, ADR-0057
+/// <c>SSH_ASKPASS</c> (<see cref="SshAskPass"/>). SPEC FR-79, NFR-12, ADR-0059
 /// </summary>
 public static partial class SshCommandLine
 {

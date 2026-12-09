@@ -4,7 +4,7 @@ namespace Harbor.App.Views;
 
 /// <summary>
 /// Asks for something ssh prompts for that the stored secret does not answer: a one-time code, the password again after a
-/// wrong one. The answer is masked and never logged. SPEC FR-78, NFR-12
+/// wrong one. The answer is masked and never logged. SPEC FR-79, NFR-12
 /// </summary>
 public partial class SshPromptWindow : Window
 {

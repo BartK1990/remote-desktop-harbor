@@ -8,7 +8,7 @@ namespace Harbor.Windows.Ssh;
 /// <summary>
 /// Harbor's terminal process (the app's exe started with <see cref="SshTerminalProtocol"/> variables): opens a console,
 /// fetches the connection from the running app over the current-user-only pipe, signs in with SSH.NET and joins the
-/// console to the shell. The secret is never printed or logged. SPEC FR-82, NFR-12, ADR-0058
+/// console to the shell. The secret is never printed or logged. SPEC FR-83, NFR-12, ADR-0060
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class HarborTerminal

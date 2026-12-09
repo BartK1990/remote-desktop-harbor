@@ -4,7 +4,7 @@ namespace Harbor.App;
 
 /// <summary>
 /// Entry point. ssh runs this exe as its <c>SSH_ASKPASS</c> helper, and Harbor's SSH terminal is this exe in a console;
-/// neither may start WPF. SPEC FR-78, FR-82, ADR-0057, ADR-0058
+/// neither may start WPF. SPEC FR-79, FR-83, ADR-0059, ADR-0060
 /// </summary>
 public static class Program
 {
@@ -12,7 +12,7 @@ public static class Program
     public static int Main(string[] args)
     {
         if (AskPassClient.IsAskPassInvocation()) return AskPassClient.Run(args);
-        // SPEC FR-82, ADR-0058: Harbor's own SSH terminal runs in a console process, without WPF.
+        // SPEC FR-83, ADR-0060: Harbor's own SSH terminal runs in a console process, without WPF.
         if (HarborTerminal.IsTerminalInvocation()) return HarborTerminal.Run();
 
         var app = new App();

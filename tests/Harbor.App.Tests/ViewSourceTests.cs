@@ -107,11 +107,11 @@ public class ViewSourceTests
         Assert.Equal(2, commands.Count(c => c == "{Binding MoveToLocalCommand}"));
         Assert.Equal(2, commands.Count(c => c == "{Binding MoveToSharedCommand}"));
         Assert.Equal(2, commands.Count(c => c == "{Binding TransferFilesCommand}"));
-        Assert.Equal(2, commands.Count(c => c == "{Binding BrowseFilesCommand}")); // SPEC FR-80: More menu and tree context menu
+        Assert.Equal(2, commands.Count(c => c == "{Binding BrowseFilesCommand}")); // SPEC FR-81: More menu and tree context menu
         Assert.Contains(XDocument.Load(Source("MainWindow.xaml")).Descendants(Wpf + "Button"), b => (string?)b.Attribute("Command") == "{Binding BrowseFilesCommand}");
     }
 
-    // SPEC FR-77, FR-45: the editor's type switch has an SSH segment and tab; Settings has an SSH tab between
+    // SPEC FR-78, FR-45: the editor's type switch has an SSH segment and tab; Settings has an SSH tab between
     // Remote Desktop and Appearance.
     [Fact]
     public void Ssh_has_its_own_type_segment_editor_tab_and_settings_tab()
@@ -126,7 +126,7 @@ public class ViewSourceTests
         Assert.Equal(headers.IndexOf("SSH") + 1, headers.IndexOf("Appearance"));
     }
 
-    // SPEC FR-82: the SSH tab chooses between Harbor's terminal and OpenSSH.
+    // SPEC FR-83: the SSH tab chooses between Harbor's terminal and OpenSSH.
     [Fact]
     public void The_ssh_settings_tab_chooses_the_terminal()
     {

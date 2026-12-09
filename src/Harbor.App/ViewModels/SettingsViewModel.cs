@@ -90,12 +90,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string AboutText => $"{AppInfo.ProductName} · {AppInfo.Description}";
     public string RepositoryUrl => AppInfo.RepositoryUrl;
     public string DocumentationUrl => AppInfo.DocumentationUrl;
-    /// <summary>Path of the <c>ssh.exe</c> to use; empty = Windows OpenSSH, then the PATH (SPEC FR-78).</summary>
+    /// <summary>Path of the <c>ssh.exe</c> to use; empty = Windows OpenSSH, then the PATH (SPEC FR-79).</summary>
     [ObservableProperty] private string? _sshClientPath;
 
     /// <summary>
     /// Harbor's own terminal (true, default) or OpenSSH (false) opens SSH connections; read when connecting, so a change
-    /// needs no restart (SPEC FR-82, ADR-0058).
+    /// needs no restart (SPEC FR-83, ADR-0060).
     /// </summary>
     [ObservableProperty] private bool _useHarborTerminal;
 
@@ -108,7 +108,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     partial void OnUseHarborTerminalChanged(bool value) => OnPropertyChanged(nameof(UseOpenSsh));
 
-    /// <summary>The app's own known_hosts file, shown on the SSH tab (SPEC FR-79).</summary>
+    /// <summary>The app's own known_hosts file, shown on the SSH tab (SPEC FR-80).</summary>
     public string KnownHostsPath => AppPaths.KnownHostsFile;
 
     [RelayCommand]
@@ -371,7 +371,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     /// <summary>
     /// Writes the dialog into the settings. Returns whether anything besides the theme and the SSH terminal changed, i.e.
-    /// whether the app must restart to apply it; those two apply live (SPEC FR-08, FR-82).
+    /// whether the app must restart to apply it; those two apply live (SPEC FR-08, FR-83).
     /// </summary>
     public bool Apply()
     {
@@ -401,8 +401,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings.KeepCredentialAfterLaunch = KeepCredential;
         _settings.ConfirmProductionConnect = ConfirmProductionConnect;
         _settings.ConnectInHarborWindow = ConnectInHarborWindow;
-        _settings.SshClientPath = string.IsNullOrWhiteSpace(SshClientPath) ? null : SshClientPath.Trim(); // SPEC FR-78
-        _settings.SshTerminal = UseHarborTerminal ? SshTerminal.Harbor : SshTerminal.OpenSsh; // SPEC FR-82
+        _settings.SshClientPath = string.IsNullOrWhiteSpace(SshClientPath) ? null : SshClientPath.Trim(); // SPEC FR-79
+        _settings.SshTerminal = UseHarborTerminal ? SshTerminal.Harbor : SshTerminal.OpenSsh; // SPEC FR-83
         return SnapshotWithoutTheme() != before;
     }
 

@@ -5,7 +5,7 @@ using Harbor.Core.Ssh;
 
 namespace Harbor.Windows.Ssh;
 
-/// <summary>Finds <c>ssh.exe</c> and reads its version. SPEC FR-78, ADR-0057</summary>
+/// <summary>Finds <c>ssh.exe</c> and reads its version. SPEC FR-79, ADR-0059</summary>
 [SupportedOSPlatform("windows")]
 public static class SshClientLocator
 {

@@ -7,7 +7,7 @@
         Title="{Binding Title}" Width="900" Height="600" MinWidth="640" MinHeight="420"
         Icon="/Assets/AppIcon.ico" PreviewKeyDown="Window_PreviewKeyDown"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="True" ResizeMode="CanResizeWithGrip">
-  <!-- SFTP file explorer (SPEC FR-80, FR-81, ADR-0057): non-modal, one per entry and account; own title bar (SPEC FR-52). -->
+  <!-- SFTP file explorer (SPEC FR-81, FR-82, ADR-0059): non-modal, one per entry and account; own title bar (SPEC FR-52). -->
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
   </WindowChrome.WindowChrome>
@@ -142,7 +142,7 @@
       <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext"
                     AutomationProperties.Name="Resize the copy list" />
 
-      <!-- SPEC FR-81: the copy queue, one file at a time in order. -->
+      <!-- SPEC FR-82: the copy queue, one file at a time in order. -->
       <DockPanel Grid.Row="2">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
           <Button DockPanel.Dock="Right" Content="Clear done" Command="{Binding ClearDoneCommand}" Style="{StaticResource Harbor.SubtleButton}" Margin="0" />

@@ -3,7 +3,7 @@ using Harbor.Core.Transfer;
 
 namespace Harbor.Core.Tests;
 
-// SPEC FR-80, FR-81: SFTP copier with resume, retry and cancel.
+// SPEC FR-81, FR-82: SFTP copier with resume, retry and cancel.
 public class SftpCopierTests : IDisposable
 {
     private readonly string local = Path.Combine(Path.GetTempPath(), "harbor-sftp-" + Guid.NewGuid().ToString("N"));

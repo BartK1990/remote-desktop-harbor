@@ -10,7 +10,7 @@ namespace Harbor.Windows.Ssh;
 /// <summary>
 /// Opens Harbor's own SSH terminal: starts the app's exe as a console process (a new console window) and hands it the
 /// connection, secret included, over a one-shot named pipe open to the current user only, with a one-time token in the
-/// child's environment. Nothing secret is on a command line, in the environment or on disk. SPEC FR-82, NFR-12, ADR-0058
+/// child's environment. Nothing secret is on a command line, in the environment or on disk. SPEC FR-83, NFR-12, ADR-0060
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class HarborTerminalLauncher(string exePath, Action<Exception>? onError = null)

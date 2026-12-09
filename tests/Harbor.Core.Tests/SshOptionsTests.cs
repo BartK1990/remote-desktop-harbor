@@ -2,7 +2,7 @@ using Harbor.Core.Ssh;
 
 namespace Harbor.Core.Tests;
 
-// SPEC FR-77: SSH options live as "ssh …" lines in the entry's settings text.
+// SPEC FR-78: SSH options live as "ssh …" lines in the entry's settings text.
 public class SshOptionsTests
 {
     [Fact]

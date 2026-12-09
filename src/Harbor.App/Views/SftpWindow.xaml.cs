@@ -7,7 +7,7 @@ using Harbor.App.ViewModels;
 namespace Harbor.App.Views;
 
 /// <summary>
-/// The SFTP file explorer (SPEC FR-80, FR-81, ADR-0057): one non-modal window per entry and account. Closing it with
+/// The SFTP file explorer (SPEC FR-81, FR-82, ADR-0059): one non-modal window per entry and account. Closing it with
 /// copies running asks first, then cancels the copies and closes the connection.
 /// </summary>
 public partial class SftpWindow : Window
@@ -26,7 +26,7 @@ public partial class SftpWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
-        // SPEC FR-81: unfinished copies are cancelled when the window closes anyway.
+        // SPEC FR-82: unfinished copies are cancelled when the window closes anyway.
         if (!_viewModel.ConfirmClose()) e.Cancel = true;
     }
 

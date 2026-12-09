@@ -10,7 +10,7 @@ namespace Harbor.Ssh;
 /// <summary>
 /// An SFTP connection (SSH.NET) used by the file explorer and by <see cref="SftpCopier"/>. Connection problems surface
 /// as <see cref="IOException"/> (the copier reconnects and retries), a refused sign-in as <see cref="SshSignInException"/>.
-/// SPEC FR-80, FR-81, ADR-0057
+/// SPEC FR-81, FR-82, ADR-0059
 /// </summary>
 public sealed class SftpSession : IRemoteFileSystem, IDisposable
 {
@@ -39,7 +39,7 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
     /// Connects and signs in. <paramref name="trustHostKey"/> decides about the server's key (called on the connecting
     /// thread); an untrusted key aborts the connection with <see cref="SshSignInException"/>.
     /// <paramref name="preferredKeyTypes"/> (the key types known for the host, <c>KnownHosts.KeyTypesFor</c>) are negotiated
-    /// first, so the server shows the key the host key check compared. SPEC FR-79
+    /// first, so the server shows the key the host key check compared. SPEC FR-80
     /// </summary>
     public static async Task<SftpSession> ConnectAsync(SshTarget target, Func<ServerHostKey, bool> trustHostKey, CancellationToken ct,
         IReadOnlyList<string>? preferredKeyTypes = null)
@@ -212,7 +212,7 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
     }, path);
 
     /// <summary>
-    /// Deletes a file, or a folder with everything in it. Symbolic links are removed, never followed. SPEC FR-80
+    /// Deletes a file, or a folder with everything in it. Symbolic links are removed, never followed. SPEC FR-81
     /// </summary>
     public async Task DeleteTreeAsync(RemoteItem item, CancellationToken ct)
     {

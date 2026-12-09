@@ -99,11 +99,11 @@ public sealed class HarborSettings
     public bool ConfirmProductionConnect { get; set; } = true;
 
     /// <summary>
-    /// Path of <c>ssh.exe</c>; empty = <c>%SystemRoot%\System32\OpenSSH\ssh.exe</c>, then <c>PATH</c>. SPEC FR-78
+    /// Path of <c>ssh.exe</c>; empty = <c>%SystemRoot%\System32\OpenSSH\ssh.exe</c>, then <c>PATH</c>. SPEC FR-79
     /// </summary>
     public string? SshClientPath { get; set; }
 
-    /// <summary>Where SSH connections open: Harbor's own terminal (default) or OpenSSH (SPEC FR-82, ADR-0058).</summary>
+    /// <summary>Where SSH connections open: Harbor's own terminal (default) or OpenSSH (SPEC FR-83, ADR-0060).</summary>
     public SshTerminal SshTerminal { get; set; } = SshTerminal.Harbor;
 
     /// <summary>Colour theme, chosen in the main toolbar and applied immediately (SPEC FR-08).</summary>

@@ -4,7 +4,7 @@ using Renci.SshNet.Common;
 
 namespace Harbor.Ssh;
 
-/// <summary>Builds SSH.NET connection settings from an <see cref="SshTarget"/>. SPEC FR-77, FR-80, ADR-0057</summary>
+/// <summary>Builds SSH.NET connection settings from an <see cref="SshTarget"/>. SPEC FR-78, FR-81, ADR-0059</summary>
 public static class SshConnectionFactory
 {
     /// <summary>The key files tried for <see cref="SshAuthentication.Agent"/>, in order.</summary>

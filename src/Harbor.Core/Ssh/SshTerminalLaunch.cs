@@ -3,20 +3,20 @@ using System.Text.Json.Serialization;
 
 namespace Harbor.Core.Ssh;
 
-/// <summary>Which terminal opens SSH connections. SPEC FR-82, ADR-0058</summary>
+/// <summary>Which terminal opens SSH connections. SPEC FR-83, ADR-0060</summary>
 public enum SshTerminal
 {
     /// <summary>Harbor's own terminal: the app's exe as a console process joined to an SSH.NET shell.</summary>
     Harbor = 0,
 
-    /// <summary>Windows OpenSSH (<c>ssh.exe</c>, SPEC FR-78).</summary>
+    /// <summary>Windows OpenSSH (<c>ssh.exe</c>, SPEC FR-79).</summary>
     OpenSsh = 1,
 }
 
 /// <summary>
 /// Everything Harbor's terminal process needs to connect, handed over through a named pipe (never a command line or the
 /// environment). <paramref name="Secret"/> is the password or key passphrase and is not part of <see cref="ToString"/>.
-/// SPEC FR-82, NFR-12, ADR-0058
+/// SPEC FR-83, NFR-12, ADR-0060
 /// </summary>
 public sealed record SshTerminalLaunch(
     string Host,
@@ -43,7 +43,7 @@ public sealed record SshTerminalResponse(bool Ok, SshTerminalLaunch? Launch)
 /// <summary>
 /// Protocol of the hand-off to Harbor's terminal process: one UTF-8 JSON object per line in each direction, over a pipe
 /// open to the current Windows user only (in <c>Harbor.Windows</c>). Same framing and size limit as
-/// <see cref="SshAskPass"/>. SPEC FR-82, NFR-12, ADR-0058
+/// <see cref="SshAskPass"/>. SPEC FR-83, NFR-12, ADR-0060
 /// </summary>
 public static class SshTerminalProtocol
 {

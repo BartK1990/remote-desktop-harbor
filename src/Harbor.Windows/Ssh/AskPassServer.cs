@@ -7,7 +7,7 @@ namespace Harbor.Windows.Ssh;
 /// <summary>
 /// The app's side of the <c>SSH_ASKPASS</c> hand-off: a named pipe open to the current user only that answers the askpass
 /// helper's requests through an <see cref="AskPassSession"/>. Lives for one ssh launch. The answer is never logged.
-/// SPEC FR-78, NFR-12, ADR-0057
+/// SPEC FR-79, NFR-12, ADR-0059
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class AskPassServer : IAsyncDisposable
@@ -110,7 +110,7 @@ public sealed class AskPassServer : IAsyncDisposable
     }
 }
 
-/// <summary>A named pipe open to the current Windows user only, shared by the askpass and the terminal hand-offs. SPEC FR-78, FR-82, NFR-12</summary>
+/// <summary>A named pipe open to the current Windows user only, shared by the askpass and the terminal hand-offs. SPEC FR-79, FR-83, NFR-12</summary>
 [SupportedOSPlatform("windows")]
 internal static class CurrentUserPipe
 {

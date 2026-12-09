@@ -1,6 +1,6 @@
 namespace Harbor.Core.Ssh;
 
-/// <summary>How an SSH connection authenticates. SPEC FR-77</summary>
+/// <summary>How an SSH connection authenticates. SPEC FR-78</summary>
 public enum SshAuthentication
 {
     /// <summary>The entry's password.</summary>
@@ -16,7 +16,7 @@ public enum SshAuthentication
 /// <summary>
 /// SSH options of an entry, kept as <c>ssh …</c> lines in the entry's settings text (the <c>RdpSettings</c> column), so
 /// older versions keep them: <c>ssh auth:s:password|key|agent</c> and <c>ssh key file:s:&lt;path&gt;</c>.
-/// Private keys themselves are never stored. SPEC FR-77, ADR-0057
+/// Private keys themselves are never stored. SPEC FR-78, ADR-0059
 /// </summary>
 public sealed record SshOptions(SshAuthentication Authentication = SshAuthentication.Password, string? KeyFile = null)
 {

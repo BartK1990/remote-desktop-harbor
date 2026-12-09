@@ -7,7 +7,7 @@ namespace Harbor.Windows.Ssh;
 
 /// <summary>
 /// The askpass helper mode: ssh runs the app's exe as <c>SSH_ASKPASS</c>; it asks the running app for the answer over the
-/// pipe and prints it on stdout. Shows no UI and never throws. SPEC FR-78, NFR-12, ADR-0057
+/// pipe and prints it on stdout. Shows no UI and never throws. SPEC FR-79, NFR-12, ADR-0059
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class AskPassClient

@@ -2,7 +2,7 @@ using Harbor.Core.Ssh;
 
 namespace Harbor.Core.Tests;
 
-// SPEC FR-78: ssh.exe arguments never hold a password.
+// SPEC FR-79: ssh.exe arguments never hold a password.
 public class SshCommandLineTests
 {
     private static SshLaunchSpec Spec(SshOptions? options = null, string host = "srv", int port = 22, string? user = "root", params string[] known) =>

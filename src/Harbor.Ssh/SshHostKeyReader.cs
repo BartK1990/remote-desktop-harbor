@@ -5,14 +5,14 @@ using Renci.SshNet.Common;
 
 namespace Harbor.Ssh;
 
-/// <summary>A host key as the server sent it. SPEC FR-79</summary>
+/// <summary>A host key as the server sent it. SPEC FR-80</summary>
 public sealed record ServerHostKey(string KeyType, byte[] Key)
 {
     /// <summary>The OpenSSH <c>SHA256:</c> fingerprint.</summary>
     public string Fingerprint => KnownHosts.Fingerprint(Key);
 }
 
-/// <summary>Compares a server's key with the known hosts. SPEC FR-79, ADR-0057</summary>
+/// <summary>Compares a server's key with the known hosts. SPEC FR-80, ADR-0059</summary>
 public static class HostKeyPolicy
 {
     /// <summary>Thin wrapper over <see cref="KnownHosts.Check"/>; <paramref name="ownFile"/> is the app's own known_hosts file.</summary>
@@ -22,7 +22,7 @@ public static class HostKeyPolicy
 
 /// <summary>
 /// Reads a server's host key without signing in: the handshake is run with the <c>none</c> method, so no credential is
-/// sent, and stopped after the key arrived. SPEC FR-79, ADR-0057
+/// sent, and stopped after the key arrived. SPEC FR-80, ADR-0059
 /// </summary>
 public static class SshHostKeyReader
 {

@@ -4,7 +4,7 @@ using Harbor.Core.Ssh;
 
 namespace Harbor.Core.Tests;
 
-// SPEC FR-79: OpenSSH known_hosts reading and writing.
+// SPEC FR-80: OpenSSH known_hosts reading and writing.
 public class KnownHostsTests : IDisposable
 {
     private static readonly byte[] KeyA = Encoding.ASCII.GetBytes("key-a");

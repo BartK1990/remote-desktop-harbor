@@ -110,7 +110,7 @@ public class DialogViewModelTests
         Assert.Equal((tab, field), editor.ErrorLocation);
     }
 
-    // SPEC FR-77, ADR-0057: SSH has port 22, no domain, and its options live in the settings text.
+    // SPEC FR-78, ADR-0059: SSH has port 22, no domain, and its options live in the settings text.
     [Fact]
     public void Switching_to_ssh_swaps_the_default_port_only()
     {
@@ -204,7 +204,7 @@ public class DialogViewModelTests
         Assert.True(new SettingsViewModel(settings) { DbName = "Other" }.Apply());
     }
 
-    // SPEC FR-45, FR-78: the SSH client path is saved trimmed, empty = none, and needs a restart.
+    // SPEC FR-45, FR-79: the SSH client path is saved trimmed, empty = none, and needs a restart.
     [Fact]
     public void The_ssh_client_path_is_saved_trimmed_and_needs_a_restart()
     {
@@ -215,7 +215,7 @@ public class DialogViewModelTests
         Assert.Null(settings.SshClientPath);
     }
 
-    // SPEC FR-82, ADR-0058: Harbor's terminal is the default; the choice is saved and applies live (no restart).
+    // SPEC FR-83, ADR-0060: Harbor's terminal is the default; the choice is saved and applies live (no restart).
     [Fact]
     public void The_ssh_terminal_choice_is_saved_and_needs_no_restart()
     {
