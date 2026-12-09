@@ -18,7 +18,7 @@
   <ItemGroup>
     <None Include="..\..\src\Harbor.App\Views\*.xaml" Link="Xaml\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\src\Harbor.App\Themes\*.xaml" Link="Xaml\Themes\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\src\Harbor.App\Views\MainWindow.xaml.cs" Link="Xaml\MainWindow.xaml.cs" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\Harbor.App\Views\*Window.xaml.cs" Link="Xaml\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

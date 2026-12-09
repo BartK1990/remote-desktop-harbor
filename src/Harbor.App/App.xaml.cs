@@ -32,6 +32,7 @@ public partial class App : Application
             }
         };
         ThemeService.Apply(settings.Theme); // SPEC FR-08: before the first window, so it never flashes the wrong theme.
+        UiScaleService.Apply(settings.UiScale); // SPEC FR-77: the first window opens at the chosen size
         var dialogs = new DialogService();
         var viewModel = new MainViewModel(settings, dialogs);
         var window = new MainWindow(viewModel);

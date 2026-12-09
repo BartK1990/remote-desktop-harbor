@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using Harbor.App.Infrastructure;
 using Harbor.App.ViewModels;
 
 namespace Harbor.App.Views;
@@ -12,6 +13,7 @@ public partial class SmartGroupEditorWindow : Window
     public SmartGroupEditorWindow(SmartGroupEditorViewModel viewModel)
     {
         InitializeComponent();
+        UiScaleService.Attach(this); // SPEC FR-77
         DataContext = _viewModel = viewModel;
         Loaded += (_, _) => { NameBox.Focus(); NameBox.SelectAll(); };
     }

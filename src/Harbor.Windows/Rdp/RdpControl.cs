@@ -140,6 +140,11 @@ internal interface IRdpControlEvents
     void OnControlFullScreenChanged(bool fullScreen)
     {
     }
+
+    /// <summary>The remote desktop now has this size: the answer to a resize request, or a reconnection (SPEC FR-67).</summary>
+    void OnControlDesktopSizeChanged(int width, int height)
+    {
+    }
 }
 
 /// <summary>Events of the Remote Desktop control (dispinterface <c>IMsTscAxEvents</c>), the ones the windows use.</summary>
@@ -155,6 +160,7 @@ internal interface IMsTscAxEvents
     [DispId(5)] void OnEnterFullScreenMode();
     [DispId(6)] void OnLeaveFullScreenMode();
     [DispId(10)] void OnFatalError(int errorCode);
+    [DispId(12)] void OnRemoteDesktopSizeChange(int width, int height);
 }
 
 /// <summary>Receives the control's events; members it does not declare are ignored by the control.</summary>
@@ -169,6 +175,7 @@ internal sealed class RdpEventSink(IRdpControlEvents target) : IMsTscAxEvents
     public void OnEnterFullScreenMode() => target.OnControlFullScreenChanged(true);
     public void OnLeaveFullScreenMode() => target.OnControlFullScreenChanged(false);
     public void OnFatalError(int errorCode) => target.OnControlDisconnected(-errorCode);
+    public void OnRemoteDesktopSizeChange(int width, int height) => target.OnControlDesktopSizeChanged(width, height);
 }
 
 /// <summary>The ActiveX control, created from its class id; its events go to <see cref="RdpEventSink"/>.</summary>

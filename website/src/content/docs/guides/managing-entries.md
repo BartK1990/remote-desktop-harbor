@@ -140,7 +140,7 @@ and host. Entries with
   show the tag in the details pane and in quick connect. Rename a folder to change its tag — nothing else to set up.
 - **All / In use / ★ Pinned / Recent** above the tree show every entry, only entries someone is connected to, only
   your pinned (favourite) entries, or the last 10 you connected to. With a shared database, **This PC** shows only the
-  [entries kept on this PC](../../team/local-entries/). Pin the selected entry with the star in the details pane,
+  [entries kept on this PC](../../team/local-entries/). Click the active filter again to go back to **All**. Pin the selected entry with the star in the details pane,
   the context menu or <kbd>Ctrl</kbd>+<kbd>D</kbd>; pinned entries get a small star in the list. Pins and the recent
   list are personal (kept in your settings, not in a shared database); pins are included in a
   [backup](../backup-and-restore/).

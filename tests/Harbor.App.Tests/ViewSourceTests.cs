@@ -363,4 +363,35 @@ public class ViewSourceTests
         Assert.Contains("Dispatcher.BeginInvoke(Close)", onClosing, StringComparison.Ordinal);
         Assert.DoesNotContain("        Close();", onClosing, StringComparison.Ordinal);
     }
+
+    // SPEC FR-77, ADR-0058: every window takes the size of text and icons, before it is shown.
+    [Fact]
+    public void Every_window_follows_the_size_of_text_and_icons()
+    {
+        var windows = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Xaml"), "*.xaml")
+            .Where(f => XDocument.Load(f).Root!.Name == Wpf + "Window").ToList();
+        Assert.NotEmpty(windows);
+        Assert.All(windows, w =>
+        {
+            var code = File.ReadAllText(w + ".cs");
+            var init = code.IndexOf("InitializeComponent();", StringComparison.Ordinal);
+            Assert.True(init >= 0, w);
+            Assert.Contains("UiScaleService.Attach(this);", code[init..], StringComparison.Ordinal);
+        });
+    }
+
+    // SPEC FR-50: the filter chips show the filter one way; a click goes through the command, so clicking the active
+    // filter again goes back to All.
+    [Fact]
+    public void Filter_chips_toggle_through_the_view_model()
+    {
+        var chips = XDocument.Load(Source("MainWindow.xaml")).Descendants(Wpf + "RadioButton")
+            .Where(r => (string?)r.Attribute("GroupName") == "TreeFilter").ToList();
+        Assert.Equal(5, chips.Count);
+        Assert.All(chips, c =>
+        {
+            Assert.Contains("Mode=OneWay", (string?)c.Attribute("IsChecked"), StringComparison.Ordinal);
+            Assert.Equal("{Binding ToggleTreeFilterCommand}", (string?)c.Attribute("Command"));
+        });
+    }
 }

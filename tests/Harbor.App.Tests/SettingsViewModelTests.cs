@@ -1,6 +1,7 @@
 using Harbor.App.Infrastructure;
 using Harbor.App.ViewModels;
 using Harbor.Core;
+using Harbor.Core.Model;
 using Harbor.Core.Security;
 using Harbor.Data.Providers;
 using Microsoft.Data.SqlClient;
@@ -313,5 +314,24 @@ public class SettingsViewModelTests
         Assert.Equal(AuthMode.Anonymous, settings.AuthMode);
         Assert.Equal("Bart", settings.AnonymousName);
         Assert.True(new SettingsViewModel(settings).UseAnonymous);
+    }
+
+    // SPEC FR-77: the size of text and icons previews at once, is saved without a restart and is undone by Cancel.
+    [Fact]
+    public void Text_and_icon_size_previews_and_saves_without_a_restart()
+    {
+        var settings = new HarborSettings();
+        var vm = new SettingsViewModel(settings);
+        Assert.Equal(1.0, vm.UiScale.Scale);
+
+        vm.UiScale = UiScaleOption.Of(1.25);
+        Assert.Equal(1.25, UiScaleService.Current);
+        vm.RevertTheme();
+        Assert.Equal(1.0, UiScaleService.Current);
+
+        vm.UiScale = UiScaleOption.Of(1.5);
+        Assert.False(vm.Apply());
+        Assert.Equal(1.5, settings.UiScale);
+        UiScaleService.Apply(UiScale.Default);
     }
 }
