@@ -61,6 +61,12 @@ Used with a shared database only; disabled while *Local vault* is chosen.
 | Open connections in a Harbor window | `ConnectInHarborWindow` | `false` | On: Connect opens [Harbor's resizable Remote Desktop window](../../guides/connecting/#harbors-remote-desktop-window), whose resolution follows the window. Off: Remote Desktop Connection (mstsc). |
 | Ask before connecting to a production (PROD) entry | `ConfirmProductionConnect` | `true` | Connecting to an entry in a *Production*/*Prod*/*PRD*/*Live* folder asks first. See [Production entries](../../guides/connecting/#production-entries). |
 
+## SSH
+
+| UI | JSON property | Default | Description |
+|---|---|---|---|
+| SSH client | `SshClientPath` | empty | `ssh.exe` used to open [SSH connections](../../guides/ssh/). Empty: Windows OpenSSH (`%SystemRoot%\System32\OpenSSH\ssh.exe`), then `ssh.exe` on the `PATH`. OpenSSH 8.4 or newer receives the password automatically. |
+
 ## Appearance
 
 ![Settings, Appearance: the theme choice System, Light and Dark.](../../../assets/screenshots/settings-appearance.png)
