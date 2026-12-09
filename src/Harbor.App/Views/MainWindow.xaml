@@ -73,8 +73,8 @@
       <!-- Icon in a tree filter chip (SPEC FR-50, FR-29): the same glyph as in the tree, in the chip's own text colour so it
            stays readable when the chip is checked. -->
       <Style x:Key="FilterChipIcon" TargetType="c:SymbolIcon" BasedOn="{StaticResource Harbor.ButtonIcon}">
-        <Setter Property="Size" Value="10" />
-        <Setter Property="Margin" Value="0,0,5,0" />
+        <Setter Property="Size" Value="12" />
+        <Setter Property="Margin" Value="0,0,6,0" />
       </Style>
     </ResourceDictionary>
   </Window.Resources>
@@ -299,31 +299,37 @@
           <c:SymbolIcon Kind="Add" Size="{StaticResource Harbor.FontSize.Caption}" />
         </Button>
       </StackPanel>
-      <!-- Show all entries, or only those in use, pinned, recently connected (SPEC FR-50) or kept on this PC (FR-29). -->
-      <StackPanel Orientation="Horizontal" AutomationProperties.Name="Show">
+      <!-- Show all entries, or only those in use, pinned, recently connected (SPEC FR-50) or kept on this PC (FR-29).
+           One-way IsChecked and a command: clicking the active filter again goes back to All. They wrap when the list is narrow. -->
+      <WrapPanel Orientation="Horizontal" AutomationProperties.Name="Show">
         <RadioButton GroupName="TreeFilter" Style="{StaticResource Harbor.Chip}" Content="All"
-                     IsChecked="{Binding TreeFilter, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:TreeFilter.All}}" />
+                     IsChecked="{Binding TreeFilter, Mode=OneWay, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:TreeFilter.All}}"
+                     Command="{Binding ToggleTreeFilterCommand}" CommandParameter="{x:Static vm:TreeFilter.All}" />
         <RadioButton GroupName="TreeFilter" Style="{StaticResource Harbor.Chip}" Content="In use"
-                     IsChecked="{Binding TreeFilter, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:TreeFilter.InUse}}" />
+                     IsChecked="{Binding TreeFilter, Mode=OneWay, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:TreeFilter.InUse}}"
+                     Command="{Binding ToggleTreeFilterCommand}" CommandParameter="{x:Static vm:TreeFilter.InUse}" />
         <RadioButton GroupName="TreeFilter" Style="{StaticResource Harbor.Chip}" AutomationProperties.Name="Pinned"
-                     IsChecked="{Binding TreeFilter, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:TreeFilter.Pinned}}">
+                     IsChecked="{Binding TreeFilter, Mode=OneWay, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:TreeFilter.Pinned}}"
+                     Command="{Binding ToggleTreeFilterCommand}" CommandParameter="{x:Static vm:TreeFilter.Pinned}">
           <StackPanel Orientation="Horizontal">
             <c:SymbolIcon Style="{StaticResource FilterChipIcon}" Kind="StarFilled" />
             <TextBlock Text="Pinned" />
           </StackPanel>
         </RadioButton>
         <RadioButton GroupName="TreeFilter" Style="{StaticResource Harbor.Chip}" Content="Recent"
-                     IsChecked="{Binding TreeFilter, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:TreeFilter.Recent}}" />
+                     IsChecked="{Binding TreeFilter, Mode=OneWay, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:TreeFilter.Recent}}"
+                     Command="{Binding ToggleTreeFilterCommand}" CommandParameter="{x:Static vm:TreeFilter.Recent}" />
         <RadioButton GroupName="TreeFilter" Style="{StaticResource Harbor.Chip}" AutomationProperties.Name="This PC"
                      ToolTip="Only entries kept on this PC, never in the shared database"
                      Visibility="{Binding SupportsLocalEntries, Converter={StaticResource BoolToVisibility}}"
-                     IsChecked="{Binding TreeFilter, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:TreeFilter.ThisPc}}">
+                     IsChecked="{Binding TreeFilter, Mode=OneWay, Converter={StaticResource EnumToBool}, ConverterParameter={x:Static vm:TreeFilter.ThisPc}}"
+                     Command="{Binding ToggleTreeFilterCommand}" CommandParameter="{x:Static vm:TreeFilter.ThisPc}">
           <StackPanel Orientation="Horizontal">
             <c:SymbolIcon Style="{StaticResource FilterChipIcon}" Kind="ThisPc" />
             <TextBlock Text="This PC" />
           </StackPanel>
         </RadioButton>
-      </StackPanel>
+      </WrapPanel>
       </DockPanel>
       <TreeView x:Name="EntryTree" ItemsSource="{Binding Tree}" Background="Transparent" BorderThickness="0"
                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"

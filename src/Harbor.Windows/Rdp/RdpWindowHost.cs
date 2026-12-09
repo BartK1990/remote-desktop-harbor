@@ -45,7 +45,12 @@ internal sealed partial class RdpWindowForm : Form, IRdpControlEvents
     // border is dragged, and the window has to keep its new size for a while first (SPEC FR-67, ADR-0045).
     private static readonly TimeSpan ResizeDelay = RdpWindowSettings.ResizeDelay;
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(1);
-    private const int MaxResizeFailures = 4;
+
+    // The control takes a resize request without saying whether the session will follow it: a request made before the
+    // session is ready for it, or while it still applies the one before, is dropped. Its desktop size event confirms a
+    // request; one not confirmed in time is sent again (ADR-0057).
+    private static readonly TimeSpan ConfirmTimeout = TimeSpan.FromSeconds(4);
+    private const int MaxResizeFailures = 6;
     private static readonly Size StartSize = new(1280, 800);
 
     private readonly RdpWindowSettings _settings;
@@ -55,12 +60,16 @@ internal sealed partial class RdpWindowForm : Form, IRdpControlEvents
     private readonly Label _status = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
     private readonly Button _reconnect = new() { Text = "Reconnect", AutoSize = true, Dock = DockStyle.Right, Visible = false };
     private readonly System.Windows.Forms.Timer _resizeTimer = new() { Interval = (int)ResizeDelay.TotalMilliseconds };
+    private readonly System.Windows.Forms.Timer _confirmTimer = new() { Interval = (int)ConfirmTimeout.TotalMilliseconds };
     private bool _signedIn;
-    private bool _canResizeSession = true;
-    private int _resizeFailures;
+    private bool _canResizeSession = true; // false only for a control without the resize method
+    private int _resizeFailures; // for the size in _target: a new size starts again from zero
     private bool _forceResize;
     private bool _dragging;
-    private Size _sessionSize;
+    private bool _scaledToWindow; // smart sizing turned on as a fallback, not by the entry
+    private Size _sessionSize; // the remote desktop's size, as the control last reported it
+    private Size? _pendingSize; // asked for and not confirmed yet
+    private Size _target; // the size the failures count for
     private int _sessionDpi;
     private bool _closing;
     private bool _fullScreen;
@@ -88,6 +97,7 @@ internal sealed partial class RdpWindowForm : Form, IRdpControlEvents
             _resizeTimer.Interval = (int)ResizeDelay.TotalMilliseconds;
             ResizeSession(force: _forceResize);
         };
+        _confirmTimer.Tick += (_, _) => OnResizeNotConfirmed();
 
         _rdp = new RdpControlHost(clsid, this) { Dock = DockStyle.Fill };
         ((ISupportInitialize)_rdp).BeginInit();
@@ -169,6 +179,9 @@ internal sealed partial class RdpWindowForm : Form, IRdpControlEvents
         _sessionSize = new Size(size.Width, size.Height);
         _sessionDpi = 0;
         _resizeFailures = 0;
+        _pendingSize = null;
+        _confirmTimer.Stop();
+        RestoreSmartSizing();
 
         if (!string.IsNullOrEmpty(_password))
         {
@@ -194,6 +207,8 @@ internal sealed partial class RdpWindowForm : Form, IRdpControlEvents
     public void OnControlDisconnected(int reason)
     {
         _resizeTimer.Stop();
+        _confirmTimer.Stop();
+        _pendingSize = null;
         _signedIn = false;
         _fullScreen = false; // the control leaves full screen when the connection ends
         if (_closing) return;
@@ -255,9 +270,7 @@ internal sealed partial class RdpWindowForm : Form, IRdpControlEvents
         // The remote desktop takes the size of the screen, or of the window again, once the switch has settled.
         if (!_signedIn) return;
         _forceResize = true;
-        _resizeTimer.Stop();
-        _resizeTimer.Interval = (int)RetryDelay.TotalMilliseconds;
-        _resizeTimer.Start();
+        ScheduleResize(RetryDelay);
     }
 
     [LibraryImport("user32.dll")]
@@ -298,10 +311,12 @@ internal sealed partial class RdpWindowForm : Form, IRdpControlEvents
         if (_signedIn && WindowState != FormWindowState.Minimized) RestartResizeTimer();
     }
 
-    private void RestartResizeTimer()
+    private void RestartResizeTimer() => ScheduleResize(ResizeDelay);
+
+    private void ScheduleResize(TimeSpan delay)
     {
         _resizeTimer.Stop();
-        _resizeTimer.Interval = (int)ResizeDelay.TotalMilliseconds;
+        _resizeTimer.Interval = (int)delay.TotalMilliseconds;
         _resizeTimer.Start();
     }
 
@@ -311,59 +326,155 @@ internal sealed partial class RdpWindowForm : Form, IRdpControlEvents
         if (_signedIn) ResizeSession(force: true); // moved to a screen with another scale
     }
 
+    /// <summary>The desktop size for the window (or the screen, in full screen) as it is now.</summary>
+    private Size WantedSize()
+    {
+        var area = _fullScreen ? Screen.FromHandle(Handle).Bounds.Size : _rdp.ClientSize;
+        var (width, height) = RdpWindowSettings.DesktopSizeFor(area.Width, area.Height);
+        return new Size(width, height);
+    }
+
     /// <summary>
     /// Gives the session a desktop of the window's size (SPEC FR-67). Needs a server that supports resizing (Windows 8.1 /
-    /// Server 2012 R2 and later); otherwise the picture is scaled to the window instead (smart sizing) and the desktop
-    /// keeps the size it connected with. An entry with dynamic resolution off keeps its size and its own smart sizing.
+    /// Server 2012 R2 and later); while it does not take the new size the picture is scaled to the window instead (smart
+    /// sizing). An entry with dynamic resolution off keeps its size and its own smart sizing.
     /// </summary>
     private void ResizeSession(bool force)
     {
-        if (!_signedIn || (!_fullScreen && (WindowState == FormWindowState.Minimized || _rdp.ClientSize.Width <= 0))) return;
+        if (!_signedIn || _closing || (!_fullScreen && (WindowState == FormWindowState.Minimized || _rdp.ClientSize.Width <= 0))) return;
         if (!_settings.DynamicResolution || !_canResizeSession)
         {
             ScaleToWindow();
             return;
         }
 
-        // In full screen the desktop fills the screen the window is on; otherwise the window.
-        var area = _fullScreen ? Screen.FromHandle(Handle).Bounds.Size : _rdp.ClientSize;
-        var (width, height) = RdpWindowSettings.DesktopSizeFor(area.Width, area.Height);
+        // One request at a time: its answer (or its time-out) looks at the window again and sends what is still needed.
+        if (_pendingSize is not null)
+        {
+            _forceResize |= force;
+            return;
+        }
+
+        var size = WantedSize();
         var dpi = DeviceDpi > 0 ? DeviceDpi : 96;
-        if (!force && _sessionSize == new Size(width, height) && _sessionDpi == dpi) return;
+        if (size != _target)
+        {
+            _target = size;
+            _resizeFailures = 0;
+        }
+
+        if (!force && _sessionSize == size && _sessionDpi == dpi) return;
 
         try
         {
             // Physical size in millimetres and the scale of this screen, so text keeps the size it has on this PC.
             var desktopScale = (uint)Math.Clamp(dpi * 100 / 96, 100, 500);
             var deviceScale = desktopScale < 120 ? 100u : desktopScale < 160 ? 140u : 180u;
-            _rdp.Control.UpdateSessionDisplaySettings((uint)width, (uint)height, (uint)(width * 254 / (dpi * 10)),
-                (uint)(height * 254 / (dpi * 10)), 0u, desktopScale, deviceScale);
-            _sessionSize = new Size(width, height);
+            _rdp.Control.UpdateSessionDisplaySettings((uint)size.Width, (uint)size.Height, (uint)(size.Width * 254 / (dpi * 10)),
+                (uint)(size.Height * 254 / (dpi * 10)), 0u, desktopScale, deviceScale);
             _sessionDpi = dpi;
-            _resizeFailures = 0;
             _forceResize = false;
+            if (_rdp.HasEvents && size != _sessionSize)
+            {
+                // Wait for the control to report the new size (OnControlDesktopSizeChanged) before believing it.
+                _pendingSize = size;
+                _confirmTimer.Stop();
+                _confirmTimer.Start();
+            }
+            else
+            {
+                // Same size (only the scale changed: no size event comes), or a control without events: take its word.
+                _sessionSize = size;
+                _resizeFailures = 0;
+                RestoreSmartSizing();
+            }
         }
         catch (COMException) when (++_resizeFailures < MaxResizeFailures)
         {
-            // Right after sign-in the session may not take a new size yet: try again shortly.
+            // Right after sign-in the session may not take a new size yet: try again, waiting longer each time.
             _forceResize = true;
-            _resizeTimer.Stop();
-            _resizeTimer.Interval = (int)RetryDelay.TotalMilliseconds;
-            _resizeTimer.Start();
+            ScheduleResize(RetryDelay * (1 << Math.Min(_resizeFailures - 1, 3)));
         }
-        catch (Exception ex) when (ex is COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or ArgumentException)
+        catch (COMException)
         {
-            // An older control or server: scale the picture instead; the next connection starts at the window's size.
+            // Still refused: scale the picture for now. The next change of the window's size tries again.
+            ScaleToWindow();
+        }
+        catch (Exception ex) when (ex is Microsoft.CSharp.RuntimeBinder.RuntimeBinderException or ArgumentException)
+        {
+            // An older control without the method: scale the picture instead; the next connection starts at the window's size.
             _canResizeSession = false;
             ScaleToWindow();
         }
     }
 
-    /// <summary>Fallback when the session cannot be resized: smart sizing fits the desktop into the window.</summary>
+    /// <summary>
+    /// The control reports the remote desktop's size: after a resize request, and when the session (re)connects with a
+    /// size of its own. A size other than the window's is asked for again, a limited number of times for one size.
+    /// </summary>
+    public void OnControlDesktopSizeChanged(int width, int height)
+    {
+        var size = new Size(width, height);
+        var asked = _pendingSize;
+        _pendingSize = null;
+        _confirmTimer.Stop();
+        _sessionSize = size;
+        if (!_signedIn || _closing || !_settings.DynamicResolution || !_canResizeSession) return;
+
+        if (asked == size)
+        {
+            _resizeFailures = 0;
+            RestoreSmartSizing();
+        }
+        else if (asked is not null)
+        {
+            _resizeFailures++; // the server answered with another size: it may not take this one
+        }
+
+        FollowUp();
+    }
+
+    /// <summary>No answer to a resize request: it was most likely dropped, so it is sent again (a few times).</summary>
+    private void OnResizeNotConfirmed()
+    {
+        _confirmTimer.Stop();
+        if (_pendingSize is null) return;
+        _pendingSize = null;
+        _resizeFailures++;
+        FollowUp();
+    }
+
+    /// <summary>After an answer or a time-out: resize again if the window (or the scale) wants it and tries are left.</summary>
+    private void FollowUp()
+    {
+        if (!_signedIn || _closing || _dragging) return; // OnResizeEnd looks again
+        if (!_fullScreen && (WindowState == FormWindowState.Minimized || _rdp.ClientSize.Width <= 0)) return;
+
+        var size = WantedSize();
+        if (size == _sessionSize && !_forceResize) return;
+        if (size == _target && _resizeFailures >= MaxResizeFailures)
+        {
+            ScaleToWindow(); // the session keeps another size: fit its picture; a new window size tries again
+            return;
+        }
+
+        ScheduleResize(size == _target && _resizeFailures > 0 ? RetryDelay : TimeSpan.FromMilliseconds(200));
+    }
+
+    /// <summary>Fallback while the session does not take the window's size: smart sizing fits the desktop into the window.</summary>
     private void ScaleToWindow()
     {
-        if (!_settings.DynamicResolution || _settings.SmartSizing) return; // the entry's own choice applies
+        if (!_settings.DynamicResolution || _settings.SmartSizing || _scaledToWindow) return; // the entry's own choice applies
+        _scaledToWindow = true;
         RdpControl.Try(() => RdpControl.Advanced(_rdp.Control).SmartSizing = true);
+    }
+
+    /// <summary>The session has the window's size again: the entry's own smart sizing applies.</summary>
+    private void RestoreSmartSizing()
+    {
+        if (!_scaledToWindow) return;
+        _scaledToWindow = false;
+        RdpControl.Try(() => RdpControl.Advanced(_rdp.Control).SmartSizing = _settings.SmartSizing);
     }
 
     private void ShowBar(string text, bool reconnect)
@@ -380,6 +491,7 @@ internal sealed partial class RdpWindowForm : Form, IRdpControlEvents
         // Disconnects; the session stays on the server, as when mstsc's window is closed.
         _closing = true;
         _resizeTimer.Stop();
+        _confirmTimer.Stop();
         try
         {
             if ((int)_rdp.Control.Connected != 0) _rdp.Control.Disconnect();
@@ -396,6 +508,7 @@ internal sealed partial class RdpWindowForm : Form, IRdpControlEvents
         if (disposing)
         {
             _resizeTimer.Dispose();
+            _confirmTimer.Dispose();
             _rdp.Dispose();
         }
 

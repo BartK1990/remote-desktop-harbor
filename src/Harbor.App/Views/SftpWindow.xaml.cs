@@ -1,3 +1,4 @@
+using Harbor.App.Infrastructure;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -18,6 +19,7 @@ public partial class SftpWindow : Window
     {
         _viewModel = viewModel;
         InitializeComponent();
+        UiScaleService.Attach(this); // SPEC FR-77
         DataContext = viewModel;
         Loaded += async (_, _) => await viewModel.OpenAsync();
         Closing += OnClosing;

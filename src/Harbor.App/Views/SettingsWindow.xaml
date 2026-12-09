@@ -343,6 +343,12 @@
             </StackPanel>
             <TextBlock Style="{StaticResource Hint}"
                        Text="System follows the Windows light/dark setting, also when it changes. The theme changes as soon as you pick it; Save keeps it, Cancel goes back." />
+            <!-- SPEC FR-77, ADR-0058: text and icons of every window, previewed at once like the theme. -->
+            <TextBlock Text="Text and icon size" Style="{StaticResource FieldLabel}" Margin="0,16,0,6" />
+            <ComboBox ItemsSource="{Binding UiScales}" SelectedItem="{Binding UiScale}" HorizontalAlignment="Left" MinWidth="160"
+                      AutomationProperties.Name="Text and icon size" />
+            <TextBlock Style="{StaticResource Hint}"
+                       Text="Makes the text, icons and controls of all Harbor windows larger, on top of the Windows display scale. Applies as soon as you pick it; Save keeps it, Cancel goes back." />
           </StackPanel>
         </ScrollViewer>
       </TabItem>

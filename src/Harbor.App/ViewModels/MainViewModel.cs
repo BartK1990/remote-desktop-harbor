@@ -80,6 +80,11 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         UpdateCountText();
     }
 
+    /// <summary>A filter chip was clicked: shows its entries, or all again when it was already the active one (SPEC FR-50).</summary>
+    [RelayCommand]
+    private void ToggleTreeFilter(TreeFilter filter) =>
+        TreeFilter = filter == TreeFilter && filter != TreeFilter.All ? TreeFilter.All : filter;
+
     private bool PassesFilter(EntryViewModel e) => TreeFilter switch
     {
         TreeFilter.InUse => e.IsInUse,

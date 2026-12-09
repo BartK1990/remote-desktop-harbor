@@ -7,7 +7,7 @@ Open **Settings** with the gear button at the right of the toolbar. The sections
 **Storage**, **Shared vault**, **Sign-in**, **Remote Desktop**, **Appearance** and **About**. **Save**
 (<kbd>Ctrl</kbd>+<kbd>S</kbd>) stores the settings of all sections; a validation error is shown at the bottom
 whichever section is open, and **Cancel** (<kbd>Esc</kbd>) discards everything. After saving, the app offers to
-restart when something besides the theme changed, because storage and sign-in changes take effect at startup.
+restart when something besides the theme or the text and icon size changed, because storage and sign-in changes take effect at startup.
 
 Settings are stored as JSON in `settings.json` in the [data folder](../data-and-files/). The remote connection string is
 DPAPI-protected for your Windows account, so a copied `settings.json` does not reveal it.
@@ -75,6 +75,7 @@ Used with a shared database only; disabled while *Local vault* is chosen.
 | UI | JSON property | Default | Description |
 |---|---|---|---|
 | Theme: System / Light / Dark | `Theme` | `System` | *System* follows the Windows light/dark setting, also when it changes (on Windows 8.1 / Server 2012 R2, which have no such setting, it is Light). The theme changes as soon as you pick it; **Save** keeps it without a restart, **Cancel** goes back. |
+| Text and icon size: 100 % / 110 % / 125 % / 150 % | `UiScale` | `1.0` | Makes the text, icons and controls of all Harbor windows larger, on top of the Windows display scale. Applies to the open windows as soon as you pick it (windows opened later also open larger, within the screen); **Save** keeps it without a restart, **Cancel** goes back. The [entry list size](../../guides/managing-entries/) applies on top of it. |
 
 ## About
 
@@ -138,6 +139,7 @@ The dialog refuses to save when:
   "ConfirmProductionConnect": true,
   "ConnectInHarborWindow": false,
   "Theme": "System",
+  "UiScale": 1.0,
   "CollapsedFolders": [ "Lab" ],
   "TreeZoom": 1.0,
   "ListPaneWidth": 0.4,

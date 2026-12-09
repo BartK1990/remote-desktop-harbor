@@ -1,3 +1,4 @@
+using Harbor.App.Infrastructure;
 using System.Windows;
 
 namespace Harbor.App.Views;
@@ -11,6 +12,7 @@ public partial class SshPromptWindow : Window
     public SshPromptWindow(string entryName, string prompt)
     {
         InitializeComponent();
+        UiScaleService.Attach(this); // SPEC FR-77
         EntryName.Text = entryName;
         Prompt.Text = prompt;
         Loaded += (_, _) => Answer.Focus();

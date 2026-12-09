@@ -1,3 +1,4 @@
+using Harbor.App.Infrastructure;
 using System.Windows;
 
 namespace Harbor.App.Views;
@@ -8,6 +9,7 @@ public partial class NameInputWindow : Window
     public NameInputWindow(string title, string label, string initial)
     {
         InitializeComponent();
+        UiScaleService.Attach(this); // SPEC FR-77
         Title = title;
         Prompt.Text = label;
         NameBox.Text = initial;

@@ -7,6 +7,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using CommunityToolkit.Mvvm.Input;
+using Harbor.App.Infrastructure;
 using Harbor.App.ViewModels;
 
 namespace Harbor.App.Views;
@@ -19,6 +20,7 @@ public partial class MainWindow : Window
     public MainWindow(MainViewModel viewModel)
     {
         InitializeComponent();
+        UiScaleService.Attach(this); // SPEC FR-77
         DataContext = _viewModel = viewModel;
         Title = Infrastructure.AppInfo.Title;
         FocusSearchCommand = new RelayCommand(() => { SearchBox.Focus(); SearchBox.SelectAll(); });

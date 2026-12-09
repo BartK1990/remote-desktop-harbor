@@ -62,5 +62,7 @@ Process: see [spec/README.md](../spec/README.md).
 | [0054](0054-personal-display-settings.md) | Monitors (by position, not number), and optionally display and local resources, are kept per user and PC | Accepted |
 | [0055](0055-framework-dependent-build-without-readytorun.md) | The framework-dependent (`-requires-dotnet10`) build is published without ReadyToRun | Accepted |
 | [0056](0056-vector-icons-and-legacy-windows.md) | Icons are vector outlines, not an icon font; Windows 8.1 / Server 2012 R2 are best effort, with System resolved to Light/Dark there | Accepted |
+| [0057](0057-confirmed-session-resize.md) | Harbor's Remote Desktop window confirms each session resize and asks again | Accepted |
+| [0058](0058-app-wide-text-and-icon-size.md) | App-wide text and icon size with one shared layout transform | Accepted |
 | [0059](0059-ssh-entries-with-openssh-and-sftp.md) | SSH entries open Windows OpenSSH with an askpass hand-off; files go through SSH.NET SFTP | Accepted |
 | [0060](0060-harbor-ssh-terminal.md) | Harbor's own SSH terminal: the exe as a console process that joins SSH.NET to a VT console | Accepted |

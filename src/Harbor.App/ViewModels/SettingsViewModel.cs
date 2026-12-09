@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Harbor.App.Infrastructure;
 using Harbor.Core;
+using Harbor.Core.Model;
 using Harbor.Core.Security;
 using Harbor.Core.Ssh;
 using Harbor.Data.Providers;
@@ -43,6 +44,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _confirmProductionConnect = settings.ConfirmProductionConnect;
         _connectInHarborWindow = settings.ConnectInHarborWindow;
         _theme = settings.Theme;
+        _uiScale = UiScaleOption.Of(settings.UiScale);
         _openedConnectionString = EffectiveConnectionString;
         PropertyChanged += (_, e) =>
         {
@@ -66,7 +68,22 @@ public sealed partial class SettingsViewModel : ObservableObject
     partial void OnThemeChanged(AppTheme value) => ThemeService.Apply(value);
 
     /// <summary>Undoes a theme preview when the dialog is cancelled.</summary>
-    public void RevertTheme() => ThemeService.Apply(_settings.Theme);
+    public void RevertTheme()
+    {
+        ThemeService.Apply(_settings.Theme);
+        UiScaleService.Apply(_settings.UiScale); // SPEC FR-77
+    }
+
+    /// <summary>Sizes of text and icons offered (SPEC FR-77).</summary>
+    public IReadOnlyList<UiScaleOption> UiScales { get; } = UiScaleOption.All;
+
+    /// <summary>
+    /// Size of text and icons (SPEC FR-77): previewed as soon as it is picked like the theme, saved with Save, undone by
+    /// <see cref="RevertTheme"/> on Cancel.
+    /// </summary>
+    [ObservableProperty] private UiScaleOption _uiScale;
+
+    partial void OnUiScaleChanged(UiScaleOption value) => UiScaleService.Apply(value.Scale);
 
     /// <summary>
     /// The connection string the fields produce, with the password masked (SPEC FR-45, NFR-12); <c>null</c> while the
@@ -370,13 +387,15 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Writes the dialog into the settings. Returns whether anything besides the theme and the SSH terminal changed, i.e.
-    /// whether the app must restart to apply it; those two apply live (SPEC FR-08, FR-83).
+    /// Writes the dialog into the settings. Returns whether anything besides the theme, the size of text and icons and
+    /// the SSH terminal changed, i.e. whether the app must restart to apply it; those apply live (SPEC FR-08, FR-77,
+    /// FR-83).
     /// </summary>
     public bool Apply()
     {
         var before = SnapshotWithoutTheme();
         _settings.Theme = Theme;
+        _settings.UiScale = UiScale.Scale;
         _settings.StorageMode = IsRemote ? StorageMode.Remote : StorageMode.Local;
         _settings.RemoteProvider = RemoteProvider;
         // Re-protecting an unchanged string gives new ciphertext; keep it so an unchanged dialog needs no restart.
@@ -408,18 +427,15 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private string SnapshotWithoutTheme()
     {
-        var theme = _settings.Theme;
-        var terminal = _settings.SshTerminal;
-        _settings.Theme = default;
-        _settings.SshTerminal = default;
+        var (theme, scale, terminal) = (_settings.Theme, _settings.UiScale, _settings.SshTerminal);
+        (_settings.Theme, _settings.UiScale, _settings.SshTerminal) = (default, default, default);
         try
         {
             return SettingsStore.Serialize(_settings);
         }
         finally
         {
-            _settings.Theme = theme;
-            _settings.SshTerminal = terminal;
+            (_settings.Theme, _settings.UiScale, _settings.SshTerminal) = (theme, scale, terminal);
         }
     }
 
