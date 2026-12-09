@@ -4,11 +4,11 @@
      Colors.Light.xaml / Colors.Dark.xaml. SPEC FR-08, ADR-0025 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib"
+                    xmlns:c="clr-namespace:Harbor.App.Controls">
   <!-- Anything an engineer would type in a terminal (host, port, user, domain) uses the monospace font.
        Cascadia Mono ships with Windows 11; Consolas is the fallback on Windows 10. -->
   <FontFamily x:Key="Harbor.MonoFont">Cascadia Mono, Consolas, Courier New</FontFamily>
-  <FontFamily x:Key="Harbor.IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
   <sys:Double x:Key="Harbor.FontSize.Caption">11</sys:Double>
   <sys:Double x:Key="Harbor.FontSize.Mono">12</sys:Double>
@@ -25,11 +25,14 @@
   <Style x:Key="Harbor.Text.MonoSecondary" TargetType="TextBlock" BasedOn="{StaticResource Harbor.Text.Mono}">
     <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
   </Style>
-  <Style x:Key="Harbor.Text.Icon" TargetType="TextBlock">
-    <Setter Property="FontFamily" Value="{StaticResource Harbor.IconFont}" />
-    <Setter Property="FontSize" Value="{StaticResource Harbor.FontSize.Icon}" />
-    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+  <!-- Icons are vector outlines, not an icon font, so they show on every Windows version (SPEC NFR-07, ADR-0056).
+       Harbor.ButtonIcon takes the colour of the text it sits in (a button, a chip); Harbor.Icon is a quiet, secondary one. -->
+  <Style x:Key="Harbor.ButtonIcon" TargetType="c:SymbolIcon">
+    <Setter Property="Size" Value="{StaticResource Harbor.FontSize.Icon}" />
     <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style x:Key="Harbor.Icon" TargetType="c:SymbolIcon" BasedOn="{StaticResource Harbor.ButtonIcon}">
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
   </Style>
   <Style x:Key="Harbor.Text.Error" TargetType="TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource Harbor.ErrorTextBrush}" />
@@ -188,13 +191,11 @@
   </Style>
 
 
-  <!-- Caption buttons of the app's title bar (SPEC FR-52): 46 × 32, Segoe Fluent Icons, like the system's. -->
+  <!-- Caption buttons of the app's title bar (SPEC FR-52): 46 × 32 with 10 px icons, like the system's (ADR-0056). -->
   <Style x:Key="Harbor.CaptionButton" TargetType="Button">
     <Setter Property="Width" Value="46" />
     <Setter Property="Height" Value="32" />
     <Setter Property="Focusable" Value="False" />
-    <Setter Property="FontFamily" Value="{StaticResource Harbor.IconFont}" />
-    <Setter Property="FontSize" Value="10" />
     <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Template">

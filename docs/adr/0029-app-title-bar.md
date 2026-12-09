@@ -3,6 +3,7 @@
 * Status: Accepted
 * Date: 2026-10-31
 * Requirements: FR-47, FR-48, FR-51, FR-52
+* Updated by: ADR-0056 (caption button icons are vector outlines, not Segoe Fluent Icons glyphs)
 * Builds on: ADR-0021, ADR-0025, ADR-0026, ADR-0028
 
 ## Context

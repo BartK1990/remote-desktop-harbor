@@ -10,7 +10,7 @@ rights.
 
 | | |
 |---|---|
-| Operating system | Windows 10 version 1809 or later, or Windows 11 |
+| Operating system | Windows 10 version 1809 or later, or Windows 11. Windows 8.1 / Server 2012 R2 work on a best-effort basis (not tested on every release) |
 | Architecture | x64 |
 | Rights | A standard (non-admin) Windows account is enough |
 | Runtime | None for the default build; the `-requires-dotnet10` build needs the .NET 10 Desktop Runtime |

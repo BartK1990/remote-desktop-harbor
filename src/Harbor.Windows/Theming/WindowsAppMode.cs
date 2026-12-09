@@ -11,6 +11,13 @@ public static class WindowsAppMode
     /// <c>true</c> when Windows is set to dark mode for apps (<c>AppsUseLightTheme = 0</c>); light when the value is
     /// missing, as on Windows versions without the setting.
     /// </summary>
+    /// <summary>
+    /// <c>true</c> on Windows 10 and later, where the WPF Fluent theme can follow the system itself
+    /// (<c>ThemeMode.System</c>). Before Windows 10 (8.1 / Server 2012 R2) it draws half-styled, faded controls, so the app
+    /// picks light or dark itself there. SPEC FR-08, NFR-07, ADR-0056
+    /// </summary>
+    public static bool FluentFollowsSystem => OperatingSystem.IsWindowsVersionAtLeast(10);
+
     public static bool IsDark()
     {
         using var key = Registry.CurrentUser.OpenSubKey(PersonalizeKey);

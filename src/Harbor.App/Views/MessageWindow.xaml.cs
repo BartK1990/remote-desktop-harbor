@@ -1,3 +1,4 @@
+using Harbor.App.Controls;
 using System.Windows;
 
 namespace Harbor.App.Views;
@@ -26,11 +27,11 @@ public partial class MessageWindow : Window
         Heading.Text = title;
         Message.Text = message;
 
-        (IconGlyph.Text, IconBadge.Background, IconGlyph.Foreground) = kind switch
+        (IconGlyph.Kind, IconBadge.Background, IconGlyph.Foreground) = kind switch
         {
-            MessageKind.Error => ("", Brush("Harbor.Env.Production.BackgroundBrush"), Brush("Harbor.Env.Production.ForegroundBrush")),
-            MessageKind.Risky => ("", Brush("Harbor.InUseBackgroundBrush"), Brush("Harbor.InUseTextBrush")),
-            _ => ("", Brush("Harbor.Env.Test.BackgroundBrush"), Brush("Harbor.Env.Test.ForegroundBrush")),
+            MessageKind.Error => (SymbolKind.Warning, Brush("Harbor.Env.Production.BackgroundBrush"), Brush("Harbor.Env.Production.ForegroundBrush")),
+            MessageKind.Risky => (SymbolKind.Warning, Brush("Harbor.InUseBackgroundBrush"), Brush("Harbor.InUseTextBrush")),
+            _ => (SymbolKind.Question, Brush("Harbor.Env.Test.BackgroundBrush"), Brush("Harbor.Env.Test.ForegroundBrush")),
         };
 
         if (kind == MessageKind.Error)
