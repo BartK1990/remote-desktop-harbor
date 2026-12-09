@@ -19,7 +19,9 @@ Harbor can open a connection in a window of its own, like the one used for
 or maximize it, the remote desktop is resized to exactly the window's size once the window has settled: nothing changes
 while you drag the border, and about 1.5 seconds after you let go (or maximize or restore it) the desktop takes the new
 size, so a few quick changes cause one resize. Moving the window to a screen with another scale keeps text the same
-size.
+size. Harbor checks that the session really took the new size and asks again when it did not (a session that has just
+signed in, or is still busy with the previous resize, can ignore a request); while it keeps another size, the picture
+is scaled to fit the window until it catches up.
 
 - **Shift+Enter** in the list, or **Connect in Harbor window** in the right-click menu or the **More** menu, opens the
   selected entry there once.
@@ -38,7 +40,8 @@ use mstsc for that.
 - With **dynamic resolution off** and a fixed size in the entry, the desktop keeps that size (scaled to the window if
   the entry turns smart sizing on).
 - Servers older than Windows 8.1 / Server 2012 R2 cannot change the size of a session: the picture is scaled to the
-  window instead, and the next connection starts at the window's size.
+  window instead, and the next connection starts at the window's size. A server that refuses for a while is asked
+  again the next time you resize the window.
 - **Full screen and back.** Once signed in, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Break</kbd>, or open the window
   menu (<kbd>Alt</kbd>+<kbd>Space</kbd>, or right-click the title bar) and choose **Full screen**. The session fills
   the screen the window is on, with the usual Remote Desktop bar at the top of the screen; click **Restore** on that

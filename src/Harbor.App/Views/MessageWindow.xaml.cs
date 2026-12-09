@@ -1,5 +1,6 @@
-using Harbor.App.Controls;
 using System.Windows;
+using Harbor.App.Controls;
+using Harbor.App.Infrastructure;
 
 namespace Harbor.App.Views;
 
@@ -22,6 +23,7 @@ public partial class MessageWindow : Window
     public MessageWindow(string title, string message, MessageKind kind, string confirmText = "Yes", string cancelText = "No")
     {
         InitializeComponent();
+        UiScaleService.Attach(this); // SPEC FR-77
         // The heading names the question; the title bar (and taskbar) names the app, so it is not said twice.
         Title = "Remote Desktop Harbor";
         Heading.Text = title;

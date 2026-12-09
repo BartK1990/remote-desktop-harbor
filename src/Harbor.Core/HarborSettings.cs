@@ -99,6 +99,9 @@ public sealed class HarborSettings
     /// <summary>Colour theme, chosen in the main toolbar and applied immediately (SPEC FR-08).</summary>
     public AppTheme Theme { get; set; } = AppTheme.System;
 
+    /// <summary>Size of the app's text and icons, 1.0 to 1.5 (SPEC FR-77); see <see cref="Model.UiScale"/>.</summary>
+    public double UiScale { get; set; } = Model.UiScale.Default;
+
     /// <summary>Canonical paths of the folders collapsed in the entry tree (SPEC FR-02); restored at start.</summary>
     public List<string> CollapsedFolders { get; set; } = [];
 

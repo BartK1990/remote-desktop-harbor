@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using Harbor.App.Infrastructure;
 using Harbor.App.ViewModels;
 
 namespace Harbor.App.Views;
@@ -14,6 +15,7 @@ public partial class EntryEditorWindow : Window
     public EntryEditorWindow(EntryEditorViewModel viewModel)
     {
         InitializeComponent();
+        UiScaleService.Attach(this); // SPEC FR-77
         DataContext = _viewModel = viewModel;
         PasswordBox.Password = viewModel.Password;
         viewModel.PropertyChanged += ViewModel_PropertyChanged;

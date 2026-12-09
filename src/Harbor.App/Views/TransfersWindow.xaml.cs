@@ -1,4 +1,5 @@
 using System.Windows;
+using Harbor.App.Infrastructure;
 using Harbor.App.ViewModels;
 
 namespace Harbor.App.Views;
@@ -9,6 +10,7 @@ public partial class TransfersWindow : Window
     public TransfersWindow(TransfersViewModel viewModel)
     {
         InitializeComponent();
+        UiScaleService.Attach(this); // SPEC FR-77
         DataContext = viewModel;
     }
 

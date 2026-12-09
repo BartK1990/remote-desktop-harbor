@@ -1,4 +1,5 @@
 using System.Windows;
+using Harbor.App.Infrastructure;
 using Harbor.Core.Backup;
 
 namespace Harbor.App.Views;
@@ -23,6 +24,7 @@ public partial class PassphraseWindow : Window
     private PassphraseWindow(string title, string prompt, bool isNew, int minLength)
     {
         InitializeComponent();
+        UiScaleService.Attach(this); // SPEC FR-77
         Title = title;
         _isNew = isNew;
         _minLength = minLength;

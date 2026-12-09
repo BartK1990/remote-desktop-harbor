@@ -82,6 +82,22 @@ public class QuickConnectViewModelTests
         Assert.Equal(2, vm.Tree.Count);
     }
 
+    // SPEC FR-50: clicking the active filter chip again goes back to All.
+    [Fact]
+    public void Clicking_the_active_filter_again_shows_all_entries()
+    {
+        var vm = CreateMain(out _, out _);
+
+        vm.ToggleTreeFilterCommand.Execute(TreeFilter.Pinned);
+        Assert.Equal(TreeFilter.Pinned, vm.TreeFilter);
+        vm.ToggleTreeFilterCommand.Execute(TreeFilter.Recent);
+        Assert.Equal(TreeFilter.Recent, vm.TreeFilter);
+        vm.ToggleTreeFilterCommand.Execute(TreeFilter.Recent);
+        Assert.Equal(TreeFilter.All, vm.TreeFilter);
+        vm.ToggleTreeFilterCommand.Execute(TreeFilter.All);
+        Assert.Equal(TreeFilter.All, vm.TreeFilter);
+    }
+
     // SPEC FR-29, FR-50
     [Fact]
     public void Tree_filter_shows_only_entries_kept_on_this_pc_and_resets_when_they_are_unavailable()

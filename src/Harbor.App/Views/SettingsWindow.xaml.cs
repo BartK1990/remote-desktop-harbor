@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
+using Harbor.App.Infrastructure;
 using Harbor.App.ViewModels;
 
 namespace Harbor.App.Views;
@@ -12,6 +13,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(SettingsViewModel viewModel)
     {
         InitializeComponent();
+        UiScaleService.Attach(this); // SPEC FR-77
         DataContext = _viewModel = viewModel;
         DbPasswordBox.Password = viewModel.DbPassword ?? "";
         viewModel.PropertyChanged += ViewModel_PropertyChanged;
