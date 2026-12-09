@@ -16,9 +16,6 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="/Themes/Controls.xaml" />
       </ResourceDictionary.MergedDictionaries>
-      <Style x:Key="StretchRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-      </Style>
     </ResourceDictionary>
   </Window.Resources>
   <Window.InputBindings>
@@ -88,7 +85,7 @@
 
       <!-- Folder listing: virtualised; drop files or folders from Explorer to upload them here. -->
       <Grid Grid.Row="0">
-        <ListView x:Name="FileList" ItemsSource="{Binding Items}" SelectionMode="Extended" AllowDrop="True" ItemContainerStyle="{StaticResource StretchRow}"
+        <ListView x:Name="FileList" ItemsSource="{Binding Items}" SelectionMode="Extended" AllowDrop="True"
                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="Files"
                   SelectionChanged="FileList_SelectionChanged" DragOver="FileList_DragOver" Drop="FileList_Drop"
                   MouseDoubleClick="FileList_DoubleClick">
@@ -148,7 +145,7 @@
           <Button DockPanel.Dock="Right" Content="Clear done" Command="{Binding ClearDoneCommand}" Style="{StaticResource Harbor.SubtleButton}" Margin="0" />
           <TextBlock Text="Copies" FontWeight="SemiBold" VerticalAlignment="Center" />
         </DockPanel>
-        <ListView ItemsSource="{Binding Copies}" SelectionMode="Single" ItemContainerStyle="{StaticResource StretchRow}"
+        <ListView ItemsSource="{Binding Copies}" SelectionMode="Single"
                   VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="Copies">
           <ListView.View>
             <GridView>

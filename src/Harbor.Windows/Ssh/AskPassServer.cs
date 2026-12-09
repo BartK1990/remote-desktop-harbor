@@ -120,7 +120,9 @@ internal static class CurrentUserPipe
         var user = System.Security.Principal.WindowsIdentity.GetCurrent().User ?? throw new InvalidOperationException("The current user's SID is not known.");
         var security = new PipeSecurity();
         security.AddAccessRule(new PipeAccessRule(user, PipeAccessRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+        // The ACL is what limits the pipe to this user. .NET refuses CurrentUserOnly together with an explicit
+        // PipeSecurity; the clients still open it with CurrentUserOnly, so they only talk to a pipe this user owns.
         return NamedPipeServerStreamAcl.Create(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, 0, 0, security);
+            PipeOptions.Asynchronous, 0, 0, security);
     }
 }

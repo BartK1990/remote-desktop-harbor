@@ -73,7 +73,7 @@ account:
 - Type a path and press <kbd>Enter</kbd>, or use **Up**, **Home** and **Refresh**. Double-click a folder to open it.
 - **Upload files…**, **Upload folder…** or drop files and folders from Explorer to copy them into the current folder.
 - Select files or folders and click **Download…** to copy them, with their contents, to a folder on this PC.
-- **New folder…**, **Rename…** (<kbd>F2</kbd>) and **Delete** (<kbd>Del</kbd>, asks first) change the server.
+- **New folder…**, **Rename…** (<kbd>F2</kbd>) and **Delete** (<kbd>Del</kbd>, asks first) change the server. A symbolic link is renamed or deleted itself, never what it points to.
 - **If a file exists** chooses **Fail**, **Skip** or **Replace**, as in [file transfer](../file-transfer/).
 
 Copies are listed at the bottom with their progress and speed. Each file is written as `<name>.harbor-part` and renamed

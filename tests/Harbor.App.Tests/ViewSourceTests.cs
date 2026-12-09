@@ -336,6 +336,23 @@ public class ViewSourceTests
             ((string?)save.Attribute("Key"), (string?)save.Attribute("Modifiers"), (string?)save.Attribute("Command")));
     }
 
+    // A ListView with a GridView gets its row style (GridViewRowPresenter) from the GridView; an ItemContainerStyle
+    // based on the plain ListViewItem style replaces it, and every row then shows the item's type name instead of its
+    // columns (seen in the SFTP explorer, SPEC FR-81).
+    [Fact]
+    public void Lists_with_columns_keep_the_row_style_of_their_GridView()
+    {
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "Xaml"), "*.xaml", SearchOption.AllDirectories))
+        {
+            var doc = XDocument.Load(file);
+            foreach (var list in doc.Descendants(Wpf + "ListView").Where(l => l.Descendants(Wpf + "GridView").Any()))
+            {
+                Assert.True(list.Attribute("ItemContainerStyle") is null && !list.Elements(Wpf + "ListView.ItemContainerStyle").Any(),
+                    $"{Path.GetFileName(file)}: a ListView with a GridView must not replace its row style");
+            }
+        }
+    }
+
     [Fact]
     public void Theme_is_chosen_in_settings_not_in_the_main_window()
     {
