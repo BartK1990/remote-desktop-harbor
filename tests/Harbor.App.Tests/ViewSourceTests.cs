@@ -20,7 +20,7 @@ public class ViewSourceTests
 
         Assert.All(radios, r => Assert.False(string.IsNullOrEmpty((string?)r.Attribute("GroupName")), (string?)r.Attribute("Content")));
         var groups = radios.GroupBy(r => (string)r.Attribute("GroupName")!).ToDictionary(g => g.Key, g => g.Count());
-        Assert.Equal(new Dictionary<string, int> { ["Storage"] = 2, ["KeyProtection"] = 3, ["SignIn"] = 3, ["Theme"] = 3 }, groups);
+        Assert.Equal(new Dictionary<string, int> { ["Storage"] = 2, ["KeyProtection"] = 3, ["SignIn"] = 3, ["SshTerminal"] = 2, ["Theme"] = 3 }, groups);
     }
 
     // SPEC FR-45: settings sit on tabs; each tab scrolls on its own and keeps a right gutter so the overlay
@@ -30,19 +30,19 @@ public class ViewSourceTests
     {
         var doc = XDocument.Load(Source("SettingsWindow.xaml"));
         var tabs = doc.Descendants(Wpf + "TabItem").Select(t => (string)t.Attribute("Header")!).ToList();
-        Assert.Equal(new[] { "Storage", "Shared vault", "Sign-in", "Remote Desktop", "Appearance", "About" }, tabs);
+        Assert.Equal(new[] { "Storage", "Shared vault", "Sign-in", "Remote Desktop", "SSH", "Appearance", "About" }, tabs);
 
         AssertTabsKeepGutter(doc);
     }
 
     // SPEC FR-46, ADR-0024: the entry editor sits on tabs like Settings; the RDP tabs only show for an RDP connection,
-    // and every tab keeps the scroll bar gutter.
+    // and every tab keeps the scroll bar gutter. SPEC FR-78: the SSH tab sits after Accounts and shows for SSH only.
     [Fact]
     public void Entry_editor_tabs_scroll_with_a_gutter_for_the_scroll_bar()
     {
         var doc = XDocument.Load(Source("EntryEditorWindow.xaml"));
         var tabs = doc.Descendants(Wpf + "TabItem").ToList();
-        Assert.Equal(new[] { "General", "Accounts", "Display", "Local resources", "Connection" },
+        Assert.Equal(new[] { "General", "Accounts", "SSH", "Display", "Local resources", "Connection" },
             tabs.Select(t => (string)t.Attribute("Header")!));
         Assert.Equal(new[] { "Display", "Local resources", "Connection" },
             tabs.Where(t => (string?)t.Attribute("Style") == "{StaticResource RdpTab}").Select(t => (string)t.Attribute("Header")!));
