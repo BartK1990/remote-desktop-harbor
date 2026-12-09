@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using Harbor.App.Infrastructure;
 using Harbor.Core;
 using Harbor.Core.Security;
+using Harbor.Core.Ssh;
 using Harbor.Data.Providers;
 using Harbor.Windows.Security;
 
@@ -18,6 +19,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings = settings;
         _dialogs = dialogs;
         _sshClientPath = settings.SshClientPath;
+        _useHarborTerminal = settings.SshTerminal == SshTerminal.Harbor;
         _isRemote = settings.StorageMode == StorageMode.Remote;
         _remoteProvider = settings.RemoteProvider;
         _connectionString = SafeGetConnectionString(settings);
@@ -90,6 +92,21 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string DocumentationUrl => AppInfo.DocumentationUrl;
     /// <summary>Path of the <c>ssh.exe</c> to use; empty = Windows OpenSSH, then the PATH (SPEC FR-78).</summary>
     [ObservableProperty] private string? _sshClientPath;
+
+    /// <summary>
+    /// Harbor's own terminal (true, default) or OpenSSH (false) opens SSH connections; read when connecting, so a change
+    /// needs no restart (SPEC FR-82, ADR-0058).
+    /// </summary>
+    [ObservableProperty] private bool _useHarborTerminal;
+
+    /// <summary>The OpenSSH half of <see cref="UseHarborTerminal"/>, for the radio buttons.</summary>
+    public bool UseOpenSsh
+    {
+        get => !UseHarborTerminal;
+        set => UseHarborTerminal = !value;
+    }
+
+    partial void OnUseHarborTerminalChanged(bool value) => OnPropertyChanged(nameof(UseOpenSsh));
 
     /// <summary>The app's own known_hosts file, shown on the SSH tab (SPEC FR-79).</summary>
     public string KnownHostsPath => AppPaths.KnownHostsFile;
@@ -353,8 +370,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Writes the dialog into the settings. Returns whether anything besides the theme changed, i.e. whether the app
-    /// must restart to apply it; the theme applies live (SPEC FR-08).
+    /// Writes the dialog into the settings. Returns whether anything besides the theme and the SSH terminal changed, i.e.
+    /// whether the app must restart to apply it; those two apply live (SPEC FR-08, FR-82).
     /// </summary>
     public bool Apply()
     {
@@ -385,13 +402,16 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings.ConfirmProductionConnect = ConfirmProductionConnect;
         _settings.ConnectInHarborWindow = ConnectInHarborWindow;
         _settings.SshClientPath = string.IsNullOrWhiteSpace(SshClientPath) ? null : SshClientPath.Trim(); // SPEC FR-78
+        _settings.SshTerminal = UseHarborTerminal ? SshTerminal.Harbor : SshTerminal.OpenSsh; // SPEC FR-82
         return SnapshotWithoutTheme() != before;
     }
 
     private string SnapshotWithoutTheme()
     {
         var theme = _settings.Theme;
+        var terminal = _settings.SshTerminal;
         _settings.Theme = default;
+        _settings.SshTerminal = default;
         try
         {
             return SettingsStore.Serialize(_settings);
@@ -399,6 +419,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         finally
         {
             _settings.Theme = theme;
+            _settings.SshTerminal = terminal;
         }
     }
 

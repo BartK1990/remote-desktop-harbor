@@ -1,3 +1,5 @@
+using Harbor.Core.Ssh;
+
 namespace Harbor.Core;
 
 public enum StorageMode
@@ -100,6 +102,9 @@ public sealed class HarborSettings
     /// Path of <c>ssh.exe</c>; empty = <c>%SystemRoot%\System32\OpenSSH\ssh.exe</c>, then <c>PATH</c>. SPEC FR-78
     /// </summary>
     public string? SshClientPath { get; set; }
+
+    /// <summary>Where SSH connections open: Harbor's own terminal (default) or OpenSSH (SPEC FR-82, ADR-0058).</summary>
+    public SshTerminal SshTerminal { get; set; } = SshTerminal.Harbor;
 
     /// <summary>Colour theme, chosen in the main toolbar and applied immediately (SPEC FR-08).</summary>
     public AppTheme Theme { get; set; } = AppTheme.System;

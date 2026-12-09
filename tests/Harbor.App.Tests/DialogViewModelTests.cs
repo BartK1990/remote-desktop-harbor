@@ -215,6 +215,23 @@ public class DialogViewModelTests
         Assert.Null(settings.SshClientPath);
     }
 
+    // SPEC FR-82, ADR-0058: Harbor's terminal is the default; the choice is saved and applies live (no restart).
+    [Fact]
+    public void The_ssh_terminal_choice_is_saved_and_needs_no_restart()
+    {
+        var settings = new HarborSettings();
+        var vm = new SettingsViewModel(settings);
+        Assert.True(vm.UseHarborTerminal);
+        Assert.False(vm.UseOpenSsh);
+        vm.UseOpenSsh = true;
+        Assert.False(vm.Apply());
+        Assert.Equal(SshTerminal.OpenSsh, settings.SshTerminal);
+        Assert.False(new SettingsViewModel(settings).UseHarborTerminal);
+        vm.UseHarborTerminal = true;
+        Assert.False(vm.Apply());
+        Assert.Equal(SshTerminal.Harbor, settings.SshTerminal);
+    }
+
     [Fact]
     public void Connection_string_preview_masks_the_password()
     {

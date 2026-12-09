@@ -74,7 +74,7 @@ public static class SshAskPass
     public static async Task<AskPassResponse?> ReadResponseAsync(Stream stream, CancellationToken ct) =>
         Deserialize(await ReadLineAsync(stream, ct).ConfigureAwait(false), AskPassJsonContext.Default.AskPassResponse);
 
-    private static T? Deserialize<T>(byte[]? line, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> info) where T : class
+    internal static T? Deserialize<T>(byte[]? line, System.Text.Json.Serialization.Metadata.JsonTypeInfo<T> info) where T : class
     {
         if (line is null) return null;
         try
@@ -87,7 +87,7 @@ public static class SshAskPass
         }
     }
 
-    private static async Task WriteAsync(Stream stream, byte[] json, CancellationToken ct)
+    internal static async Task WriteAsync(Stream stream, byte[] json, CancellationToken ct)
     {
         var message = new byte[json.Length + 1];
         json.CopyTo(message, 0);
@@ -97,7 +97,7 @@ public static class SshAskPass
     }
 
     // Reads one byte at a time so nothing after the newline is consumed (the pipe carries one message per direction).
-    private static async Task<byte[]?> ReadLineAsync(Stream stream, CancellationToken ct)
+    internal static async Task<byte[]?> ReadLineAsync(Stream stream, CancellationToken ct)
     {
         var buffer = new List<byte>();
         var one = new byte[1];

@@ -1,7 +1,5 @@
 using System.IO.Pipes;
 using System.Runtime.Versioning;
-using System.Security.AccessControl;
-using System.Security.Principal;
 using Harbor.Core.Ssh;
 
 namespace Harbor.Windows.Ssh;
@@ -50,14 +48,7 @@ public sealed class AskPassServer : IAsyncDisposable
         stop.Dispose();
     }
 
-    private NamedPipeServerStream CreatePipe()
-    {
-        var user = WindowsIdentity.GetCurrent().User ?? throw new InvalidOperationException("The current user's SID is not known.");
-        var security = new PipeSecurity();
-        security.AddAccessRule(new PipeAccessRule(user, PipeAccessRights.FullControl, AccessControlType.Allow));
-        return NamedPipeServerStreamAcl.Create(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, 0, 0, security);
-    }
+    private NamedPipeServerStream CreatePipe() => CurrentUserPipe.Create(pipeName);
 
     private async Task RunAsync(NamedPipeServerStream pipe)
     {
@@ -116,5 +107,20 @@ public sealed class AskPassServer : IAsyncDisposable
         if (request is not null) answer = await session.AnswerAsync(request).ConfigureAwait(false);
         await SshAskPass.WriteResponseAsync(pipe, new AskPassResponse(answer is not null, answer), token).ConfigureAwait(false);
         await pipe.FlushAsync(token).ConfigureAwait(false);
+    }
+}
+
+/// <summary>A named pipe open to the current Windows user only, shared by the askpass and the terminal hand-offs. SPEC FR-78, FR-82, NFR-12</summary>
+[SupportedOSPlatform("windows")]
+internal static class CurrentUserPipe
+{
+    /// <summary>A one-connection server instance of <paramref name="pipeName"/> that only the current user's SID may open.</summary>
+    internal static NamedPipeServerStream Create(string pipeName)
+    {
+        var user = System.Security.Principal.WindowsIdentity.GetCurrent().User ?? throw new InvalidOperationException("The current user's SID is not known.");
+        var security = new PipeSecurity();
+        security.AddAccessRule(new PipeAccessRule(user, PipeAccessRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+        return NamedPipeServerStreamAcl.Create(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
+            PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly, 0, 0, security);
     }
 }

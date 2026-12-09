@@ -126,6 +126,14 @@ public class ViewSourceTests
         Assert.Equal(headers.IndexOf("SSH") + 1, headers.IndexOf("Appearance"));
     }
 
+    // SPEC FR-82: the SSH tab chooses between Harbor's terminal and OpenSSH.
+    [Fact]
+    public void The_ssh_settings_tab_chooses_the_terminal()
+    {
+        var radios = XDocument.Load(Source("SettingsWindow.xaml")).Descendants(Wpf + "RadioButton").Where(r => (string?)r.Attribute("GroupName") == "SshTerminal").ToList();
+        Assert.Equal(["Harbor's terminal", "OpenSSH (ssh.exe)"], radios.Select(r => (string?)r.Attribute("Content")));
+    }
+
     // SPEC FR-63, ADR-0041: File transfer chooses between Remote Desktop (port 3389) and a network share (port 445), and
     // Remote Desktop transfers show the command that starts them in the session.
     [Fact]

@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Harbor.Core\Harbor.Core.csproj" />
+    <ProjectReference Include="..\Harbor.Ssh\Harbor.Ssh.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.DirectoryServices.AccountManagement" />

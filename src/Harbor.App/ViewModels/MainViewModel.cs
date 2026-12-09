@@ -1022,9 +1022,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     }
 
     /// <summary>
-    /// SPEC FR-78, FR-79: opens Windows OpenSSH for <paramref name="vm"/> as <paramref name="accountId"/>: the production
-    /// question (no takeover question: SSH servers run sessions side by side), the host key check, then ssh with the
-    /// stored secret handed over in memory. Returns false when nothing was launched.
+    /// SPEC FR-78, FR-79, FR-82: opens Harbor's terminal or Windows OpenSSH for <paramref name="vm"/> as
+    /// <paramref name="accountId"/>: the production question (no takeover question: SSH servers run sessions side by
+    /// side), the host key check, then the terminal with the stored secret handed over in memory. Returns false when nothing was launched.
     /// </summary>
     private async Task<bool> ConnectSshAsync(EntryViewModel vm, Guid? accountId)
     {
@@ -1038,16 +1038,31 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         try
         {
             var options = SshOptions.Parse(entry.RdpSettings);
-            var spec = new SshLaunchSpec(entry.Host!.Trim(), entry.Port, accountName, options, HostKeyTrust.KnownHostsFiles);
             // The agent and default keys need no secret; the rest hands over the password or key passphrase (NFR-12).
             var secret = options.Authentication == SshAuthentication.Agent ? null : _host.Workspace.RevealPassword(entry, account?.Id);
-            var ssh = _host.Ssh;
-            var request = new SshLaunchRequest(spec, secret, prompt => AskSshUserAsync(entry.Name, prompt));
-            var session = await Task.Run(() => ssh.LaunchAsync(request)); // runs `ssh -V` the first time
-            StatusText = $"Opened SSH terminal for {entry.Name}";
-            if (!session.HandsOverPassword && secret is not null)
+            Core.Rdp.IRdpSession session;
+            // SPEC FR-82: Harbor's terminal, except for the SSH agent, which its SSH library cannot reach (read now: live setting).
+            if (Settings.SshTerminal == SshTerminal.Harbor && options.Authentication != SshAuthentication.Agent)
             {
-                StatusText += " — this ssh client asks for the password in its window: use Copy password (Ctrl+Shift+C)";
+                var user = accountName ?? Environment.UserName; // like ssh: the Windows user name when the entry names none
+                var launch = new SshTerminalLaunch(entry.Host!.Trim(), entry.Port, user, options.Authentication, options.KeyFile,
+                    secret, $"{entry.Name} — {user}@{entry.Host.Trim()}", HostKeyTrust.KnownHostsFiles);
+                var terminal = _host.HarborTerminal;
+                session = await Task.Run(() => terminal.LaunchAsync(launch));
+                StatusText = $"Opened SSH terminal for {entry.Name}";
+            }
+            else
+            {
+                var spec = new SshLaunchSpec(entry.Host!.Trim(), entry.Port, accountName, options, HostKeyTrust.KnownHostsFiles);
+                var ssh = _host.Ssh;
+                var request = new SshLaunchRequest(spec, secret, prompt => AskSshUserAsync(entry.Name, prompt));
+                var opened = await Task.Run(() => ssh.LaunchAsync(request)); // runs `ssh -V` the first time
+                session = opened;
+                StatusText = $"Opened SSH terminal for {entry.Name}";
+                if (!opened.HandsOverPassword && secret is not null)
+                {
+                    StatusText += " — this ssh client asks for the password in its window: use Copy password (Ctrl+Shift+C)";
+                }
             }
 
             RememberRecent(entry.Id);
