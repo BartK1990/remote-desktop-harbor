@@ -3,12 +3,14 @@
     <Project Path="src/Harbor.App/Harbor.App.csproj" />
     <Project Path="src/Harbor.Core/Harbor.Core.csproj" />
     <Project Path="src/Harbor.Data/Harbor.Data.csproj" />
+    <Project Path="src/Harbor.Ssh/Harbor.Ssh.csproj" />
     <Project Path="src/Harbor.Windows/Harbor.Windows.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Harbor.App.Tests/Harbor.App.Tests.csproj" />
     <Project Path="tests/Harbor.Core.Tests/Harbor.Core.Tests.csproj" />
     <Project Path="tests/Harbor.Data.Tests/Harbor.Data.Tests.csproj" />
+    <Project Path="tests/Harbor.Ssh.Tests/Harbor.Ssh.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/Harbor.Screenshots/Harbor.Screenshots.csproj" />
