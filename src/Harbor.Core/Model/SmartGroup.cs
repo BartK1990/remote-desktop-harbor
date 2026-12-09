@@ -23,7 +23,7 @@ public enum SmartGroupField
     /// <summary>The environment tag derived from the folder (SPEC FR-49): PROD, STG, TEST, DEV, LAB; empty without one.</summary>
     Environment = 5,
 
-    /// <summary>The entry kind (SPEC FR-03): RDP, Credentials or Other.</summary>
+    /// <summary>The entry kind (SPEC FR-03): RDP, Credentials, SSH or Other.</summary>
     Kind = 6,
 }
 
@@ -198,6 +198,7 @@ public static class SmartGroups
     {
         EntryKind.RdpConnection => "RDP",
         EntryKind.CredentialOnly => "Credentials",
+        EntryKind.Ssh => "SSH",
         _ => "Other",
     };
 

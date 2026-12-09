@@ -19,7 +19,7 @@ public sealed record ImportResult(IReadOnlyList<ImportedEntry> Entries, int Skip
 
 /// <summary>
 /// Reads the CSV export of Devolutions Remote Desktop Manager (File → Export → Export entries (CSV)).
-/// RDP sessions become RDP connections, "Username and password" entries credentials-only entries and every other
+/// RDP sessions become RDP connections, "SSH Shell" entries SSH connections (SPEC FR-77), "Username and password" entries credentials-only entries and every other
 /// connection type (VNC, TeamViewer, web, VPN…) an <see cref="EntryKind.Other"/> entry that names the RDM type in its
 /// notes. Folders come from the <c>Group</c> column, so folder rows themselves are skipped. Columns are found by name,
 /// so their order and any extra columns do not matter. SPEC FR-54, ADR-0032, ADR-0033
@@ -28,6 +28,7 @@ public static class RdmCsvImport
 {
     public const string RdpType = "RDP (Microsoft Remote Desktop)";
     public const string CredentialType = "Username and password";
+    public const string SshType = "SSH Shell";
     public const string FolderType = "Folder";
 
     /// <summary>Parses <paramref name="csvText"/>. Throws <see cref="FormatException"/> when it is not an RDM export.</summary>
@@ -67,6 +68,7 @@ public static class RdmCsvImport
 
             var kind = type.Equals(RdpType, StringComparison.OrdinalIgnoreCase) ? EntryKind.RdpConnection
                 : type.Equals(CredentialType, StringComparison.OrdinalIgnoreCase) ? EntryKind.CredentialOnly
+                : type.Equals(SshType, StringComparison.OrdinalIgnoreCase) ? EntryKind.Ssh
                 : EntryKind.Other;
             entries.Add(ToEntry(kind, Col));
         }
@@ -77,7 +79,7 @@ public static class RdmCsvImport
     private static ImportedEntry ToEntry(EntryKind kind, Func<string, string> col)
     {
         string? host = Empty(col("Host"));
-        var port = ConnectionEntry.DefaultRdpPort;
+        var port = ConnectionEntry.DefaultPortFor(kind);
         if (host is not null)
         {
             var (h, p) = EntryInput.SplitHostPort(host);
