@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Harbor.Core.Model;
 using Harbor.Core.Rdp;
 using Harbor.Core.Services;
+using Harbor.Core.Ssh;
 
 namespace Harbor.App.ViewModels;
 
@@ -33,7 +34,14 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
         _port = original.Port;
         _domain = original.Domain;
         _userName = original.UserName;
-        RdpSettings = new RdpSettingsEditorViewModel(PersonalRdp.Merge(original.RdpSettings, personal, Infrastructure.Monitors.Current()))
+        // SPEC FR-77: the settings text of an SSH entry holds ssh lines only; the RDP form starts empty then.
+        if (original.Kind == EntryKind.Ssh)
+        {
+            var ssh = SshOptions.Parse(original.RdpSettings);
+            (_sshAuthentication, _sshKeyFile) = (ssh.Authentication, ssh.KeyFile);
+        }
+
+        RdpSettings = new RdpSettingsEditorViewModel(PersonalRdp.Merge(original.Kind == EntryKind.Ssh ? null : original.RdpSettings, personal, Infrastructure.Monitors.Current()))
         {
             OwnDisplay = personal?.OwnDisplay == true,
             OwnResources = personal?.OwnResources == true,
@@ -57,10 +65,17 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
     [ObservableProperty] private string _name;
     [ObservableProperty] private string? _folder;
 
-    /// <summary>RDP connection, credentials only or other (SPEC FR-03); the editor shows it as a three-way switch.</summary>
+    /// <summary>RDP connection, credentials only, other or SSH (SPEC FR-03); the editor shows it as a four-way switch.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsRdpConnection), nameof(IsCredentialOnly), nameof(IsOther))]
+    [NotifyPropertyChangedFor(nameof(IsRdpConnection), nameof(IsCredentialOnly), nameof(IsOther), nameof(IsSsh), nameof(PasswordLabel))]
     private EntryKind _kind;
+
+    // SPEC FR-77: switching to or from SSH swaps the port while it still has the other kind's default.
+    partial void OnKindChanged(EntryKind oldValue, EntryKind newValue)
+    {
+        var (was, now) = (ConnectionEntry.DefaultPortFor(oldValue), ConnectionEntry.DefaultPortFor(newValue));
+        if (was != now && Port == was) Port = now;
+    }
 
     [ObservableProperty] private string? _host;
     [ObservableProperty] private int _port;
@@ -191,6 +206,49 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
         set { if (value) Kind = EntryKind.Other; }
     }
 
+    /// <summary>SSH connection (SPEC FR-77): no domain, an SSH tab instead of the RDP ones.</summary>
+    public bool IsSsh
+    {
+        get => Kind == EntryKind.Ssh;
+        set { if (value) Kind = EntryKind.Ssh; }
+    }
+
+    /// <summary>The key's passphrase is the password of an SSH entry that signs in with a key (SPEC FR-77).</summary>
+    public string PasswordLabel => IsSsh ? "Password (or key passphrase)" : "Password";
+
+    // ------------------------------------------------------------------ SSH tab (SPEC FR-77, ADR-0057)
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSshPassword), nameof(IsSshKey), nameof(IsSshAgent))]
+    private SshAuthentication _sshAuthentication;
+
+    /// <summary>Path of the private key file; only used with <see cref="SshAuthentication.PrivateKey"/>.</summary>
+    [ObservableProperty] private string? _sshKeyFile;
+
+    public bool IsSshPassword
+    {
+        get => SshAuthentication == SshAuthentication.Password;
+        set { if (value) SshAuthentication = SshAuthentication.Password; }
+    }
+
+    public bool IsSshKey
+    {
+        get => SshAuthentication == SshAuthentication.PrivateKey;
+        set { if (value) SshAuthentication = SshAuthentication.PrivateKey; }
+    }
+
+    public bool IsSshAgent
+    {
+        get => SshAuthentication == SshAuthentication.Agent;
+        set { if (value) SshAuthentication = SshAuthentication.Agent; }
+    }
+
+    [RelayCommand]
+    private void BrowseSshKey()
+    {
+        if (_dialogs.PickPrivateKeyFile(SshKeyFile) is { } path) SshKeyFile = path;
+    }
+
     [RelayCommand]
     private void ImportRdpFile()
     {
@@ -215,9 +273,12 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
         (Error, ErrorLocation) = (null, null);
         if (string.IsNullOrWhiteSpace(Name)) Fail("Name is required.", "General", "NameBox");
         else if (IsRdpConnection && string.IsNullOrWhiteSpace(Host)) Fail("Host is required for an RDP connection.", "General", "HostBox");
+        else if (IsSsh && string.IsNullOrWhiteSpace(Host)) Fail("Host is required for an SSH connection.", "General", "HostBox");
         else if (Port is < 1 or > 65535) Fail("Port must be between 1 and 65535.", "General", "PortBox");
         else if (Accounts.Any(a => string.IsNullOrWhiteSpace(a.UserName))) Fail("Each additional account needs a user name.", "Accounts", "");
         else if (DuplicateAccount() is { } duplicate) Fail($"The account {duplicate} is listed more than once.", "Accounts", "");
+        else if (IsSsh && SshAuthentication == SshAuthentication.PrivateKey && string.IsNullOrWhiteSpace(SshKeyFile))
+            Fail("Choose the private key file.", "SSH", "SshKeyFileBox"); // SPEC FR-77
         else if (IsRdpConnection && RdpSettings.Validate() is { } rdpError) Fail(rdpError, "Display", "");
         return Error is null;
     }
@@ -235,10 +296,12 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
     private void NormalizeFields()
     {
         if (Host?.Trim() is { Length: > 0 } host && EntryInput.SplitHostPort(host) is (var h, { } p and >= 1 and <= 65535)
-            && (Port == ConnectionEntry.DefaultRdpPort || Port == p))
+            && (Port == ConnectionEntry.DefaultPortFor(Kind) || Port == p))
         {
             (Host, Port) = (h, p);
         }
+
+        if (IsSsh) return; // SPEC FR-77: SSH user names have no domain, DOMAIN\user is kept as typed
 
         if (string.IsNullOrWhiteSpace(Domain) && UserName?.Trim() is { Length: > 0 } user && EntryInput.SplitDomainUser(user) is ({ } d, var u))
         {
@@ -268,9 +331,11 @@ public sealed partial class EntryEditorViewModel : ObservableValidator
         Kind = Kind,
         Host = string.IsNullOrWhiteSpace(Host) ? null : Host.Trim(),
         Port = Port,
-        Domain = string.IsNullOrWhiteSpace(Domain) ? null : Domain.Trim(),
+        Domain = IsSsh || string.IsNullOrWhiteSpace(Domain) ? null : Domain.Trim(),
         UserName = string.IsNullOrWhiteSpace(UserName) ? null : UserName.Trim(),
-        RdpSettings = !IsRdpConnection ? null : SplitRdpSettings().Shared,
+        // SPEC FR-77: an SSH entry keeps only its ssh lines in the settings text; the RDP form writes nothing.
+        RdpSettings = IsSsh ? new SshOptions(SshAuthentication, SshKeyFile).WriteTo(null)
+            : !IsRdpConnection ? null : SplitRdpSettings().Shared,
         Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes,
         Accounts = Accounts.Select(a => a.Build()).ToList(),
         IsLocalOnly = IsNew ? IsLocalOnly : _original.IsLocalOnly,

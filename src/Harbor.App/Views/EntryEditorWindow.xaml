@@ -41,6 +41,10 @@
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="Margin" Value="0,4,0,0" />
       </Style>
+      <!-- SPEC FR-77: the SSH tab is only shown for an SSH connection. -->
+      <Style x:Key="SshTab" TargetType="TabItem" BasedOn="{StaticResource Harbor.NavTab}">
+        <Setter Property="Visibility" Value="{Binding IsSsh, Converter={StaticResource BoolToVisibility}}" />
+      </Style>
       <!-- The RDP tabs are only shown for an RDP connection. -->
       <Style x:Key="RdpTab" TargetType="TabItem" BasedOn="{StaticResource Harbor.NavTab}">
         <Setter Property="Visibility" Value="{Binding IsRdpConnection, Converter={StaticResource BoolToVisibility}}" />
@@ -91,6 +95,8 @@
                            ToolTip="Stores only user name and password (and optional host); RDP uses default settings." />
               <RadioButton GroupName="Kind" Style="{StaticResource Harbor.Segment}" Content="Other" IsChecked="{Binding IsOther}"
                            ToolTip="Credentials of a system that is not opened with Remote Desktop (VNC, web portal, VPN…); copy them as needed." />
+              <RadioButton GroupName="Kind" Style="{StaticResource Harbor.Segment}" Content="SSH" IsChecked="{Binding IsSsh}"
+                           ToolTip="A host reached with SSH: opens a terminal (Windows OpenSSH) and a file explorer (SFTP). The SSH tab chooses how you sign in." />
             </StackPanel>
 
             <Grid>
@@ -137,10 +143,30 @@
                 <ColumnDefinition Width="2*" />
               </Grid.ColumnDefinitions>
               <StackPanel>
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsSsh}" Value="True">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
                 <TextBlock Text="Domain" Style="{StaticResource FieldLabel}" />
                 <TextBox Text="{Binding Domain, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Harbor.MonoTextBox}" AutomationProperties.Name="Domain" />
               </StackPanel>
+              <!-- SPEC FR-77: SSH has no domain, the user name takes the whole row. -->
               <StackPanel Grid.Column="2">
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsSsh}" Value="True">
+                        <Setter Property="Grid.Column" Value="0" />
+                        <Setter Property="Grid.ColumnSpan" Value="3" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
                 <TextBlock Text="User name" Style="{StaticResource FieldLabel}" />
                 <TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Harbor.MonoTextBox}" AutomationProperties.Name="User name"
                          ToolTip="DOMAIN\user is split into Domain and User name when Domain is empty; user@domain is kept as typed." />
@@ -148,7 +174,7 @@
             </Grid>
 
             <!-- Password: kept, replaced or removed explicitly instead of a "change" checkbox (SPEC FR-46). -->
-            <TextBlock Text="Password" Style="{StaticResource FieldLabel}" />
+            <TextBlock Text="{Binding PasswordLabel}" Style="{StaticResource FieldLabel}" />
             <Border Padding="12,4,4,4" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                     Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
                     Visibility="{Binding ShowStoredPassword, Converter={StaticResource BoolToVisibility}}">
@@ -218,6 +244,16 @@
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
                       <StackPanel>
+                        <StackPanel.Style>
+                          <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                              <!-- SPEC FR-77: no domain for SSH -->
+                              <DataTrigger Binding="{Binding DataContext.IsSsh, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
+                                <Setter Property="Visibility" Value="Hidden" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </StackPanel.Style>
                         <TextBlock Text="Domain" Style="{StaticResource SmallLabel}" />
                         <TextBox Text="{Binding Domain, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Harbor.MonoTextBox}" AutomationProperties.Name="Account domain" />
                       </StackPanel>
@@ -252,6 +288,31 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Button Content="Add account" Command="{Binding AddAccountCommand}" HorizontalAlignment="Left" Margin="0,8,0,0" />
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- SPEC FR-77, ADR-0057: how an SSH connection signs in. -->
+      <TabItem Header="SSH" Style="{StaticResource SshTab}">
+        <ScrollViewer Style="{StaticResource TabScroller}">
+          <StackPanel Style="{StaticResource TabPage}">
+            <TextBlock Text="Authentication" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+            <RadioButton GroupName="SshAuth" Content="Password" IsChecked="{Binding IsSshPassword}" />
+            <TextBlock Text="The entry's (or account's) password, handed to ssh in memory; it is never put on a command line."
+                       Style="{StaticResource Hint}" Margin="26,0,0,8" />
+            <RadioButton GroupName="SshAuth" Content="Private key file" IsChecked="{Binding IsSshKey}" />
+            <TextBlock Text="An OpenSSH or PEM private key on this PC. The password, if you store one, is the key's passphrase. Only the path is kept, never the key."
+                       Style="{StaticResource Hint}" Margin="26,0,0,8" />
+            <RadioButton GroupName="SshAuth" Content="Agent / default keys" IsChecked="{Binding IsSshAgent}" />
+            <TextBlock Text="Your SSH agent and the keys in %USERPROFILE%\.ssh; the password is not used. The file explorer cannot reach the agent and uses the default key files."
+                       Style="{StaticResource Hint}" Margin="26,0,0,8" />
+
+            <TextBlock Text="Key file" Style="{StaticResource FieldLabel}" />
+            <DockPanel IsEnabled="{Binding IsSshKey}">
+              <Button DockPanel.Dock="Right" Content="Browse…" Command="{Binding BrowseSshKeyCommand}" Style="{StaticResource Harbor.Button}" Margin="8,0,0,0" />
+              <TextBox x:Name="SshKeyFileBox" Text="{Binding SshKeyFile, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Harbor.MonoTextBox}"
+                       AutomationProperties.Name="Private key file" />
+            </DockPanel>
           </StackPanel>
         </ScrollViewer>
       </TabItem>

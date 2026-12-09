@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Harbor.Core.Model;
 using Harbor.Core.Rdp;
+using Harbor.Core.Ssh;
 
 namespace Harbor.App.ViewModels;
 
@@ -18,6 +19,7 @@ public sealed partial class EntryViewModel : TreeNodeViewModel
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Name), nameof(GroupName), nameof(Subtitle), nameof(KindLabel), nameof(HasPassword), nameof(CanLaunch),
         nameof(HasAccounts), nameof(Address), nameof(IsCredentialOnly), nameof(IsOther), nameof(IsRdpConnection), nameof(RdpSummary), nameof(HasNotes),
+        nameof(CanConnect), nameof(IsSsh), nameof(SshAuthenticationText),
         nameof(Environment), nameof(EnvironmentLabel), nameof(IsLocalOnly))]
     private ConnectionEntry _model;
 
@@ -43,6 +45,28 @@ public sealed partial class EntryViewModel : TreeNodeViewModel
     public bool CanLaunch => Model.CanLaunch;
     public bool IsRdpConnection => Model.Kind == EntryKind.RdpConnection;
     public bool IsCredentialOnly => Model.Kind == EntryKind.CredentialOnly;
+
+    /// <summary>Whether Connect does anything: an RDP connection or an SSH connection with a host. SPEC FR-03, FR-77</summary>
+    public bool CanConnect => Model.CanConnect;
+
+    /// <summary>An SSH connection (SPEC FR-77): opens a terminal, browses files over SFTP, never opens Remote Desktop.</summary>
+    public bool IsSsh => Model.Kind == EntryKind.Ssh;
+
+    /// <summary>How an SSH connection signs in, for the details pane's SSH card (SPEC FR-77); empty for other kinds.</summary>
+    public string SshAuthenticationText
+    {
+        get
+        {
+            if (!IsSsh) return "";
+            var options = SshOptions.Parse(Model.RdpSettings);
+            return options.Authentication switch
+            {
+                SshAuthentication.PrivateKey => string.IsNullOrWhiteSpace(options.KeyFile) ? "Private key file" : $"Private key file {options.KeyFile}",
+                SshAuthentication.Agent => "Agent and default keys",
+                _ => "Password",
+            };
+        }
+    }
 
     /// <summary>Credentials of a non-RDP system: never launched (SPEC FR-03, ADR-0033).</summary>
     public bool IsOther => Model.Kind == EntryKind.Other;
@@ -97,6 +121,7 @@ public sealed partial class EntryViewModel : TreeNodeViewModel
     {
         EntryKind.RdpConnection => "RDP connection",
         EntryKind.Other => "Other",
+        EntryKind.Ssh => "SSH connection",
         _ => "Credentials only",
     };
 

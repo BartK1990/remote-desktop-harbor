@@ -11,10 +11,13 @@ namespace Harbor.App.ViewModels;
 public sealed partial class SettingsViewModel : ObservableObject
 {
     private readonly HarborSettings _settings;
+    private readonly IDialogService? _dialogs;
 
-    public SettingsViewModel(HarborSettings settings)
+    public SettingsViewModel(HarborSettings settings, IDialogService? dialogs = null)
     {
         _settings = settings;
+        _dialogs = dialogs;
+        _sshClientPath = settings.SshClientPath;
         _isRemote = settings.StorageMode == StorageMode.Remote;
         _remoteProvider = settings.RemoteProvider;
         _connectionString = SafeGetConnectionString(settings);
@@ -85,6 +88,26 @@ public sealed partial class SettingsViewModel : ObservableObject
     public string AboutText => $"{AppInfo.ProductName} · {AppInfo.Description}";
     public string RepositoryUrl => AppInfo.RepositoryUrl;
     public string DocumentationUrl => AppInfo.DocumentationUrl;
+    /// <summary>Path of the <c>ssh.exe</c> to use; empty = Windows OpenSSH, then the PATH (SPEC FR-78).</summary>
+    [ObservableProperty] private string? _sshClientPath;
+
+    /// <summary>The app's own known_hosts file, shown on the SSH tab (SPEC FR-79).</summary>
+    public string KnownHostsPath => AppPaths.KnownHostsFile;
+
+    [RelayCommand]
+    private void BrowseSshClient()
+    {
+        if (_dialogs?.PickExecutable(SshClientPath) is { } path) SshClientPath = path;
+    }
+
+    // Opens the folder of the app's known_hosts file; it is created first so Explorer has something to show.
+    [RelayCommand]
+    private static void OpenSshFolder()
+    {
+        System.IO.Directory.CreateDirectory(AppPaths.SshDirectory);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppPaths.SshDirectory) { UseShellExecute = true });
+    }
+
     public string DataDirectory => AppPaths.DataDirectory + (AppPaths.IsPortable ? "  (portable mode)" : "");
 
     [ObservableProperty]
@@ -361,6 +384,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         _settings.KeepCredentialAfterLaunch = KeepCredential;
         _settings.ConfirmProductionConnect = ConfirmProductionConnect;
         _settings.ConnectInHarborWindow = ConnectInHarborWindow;
+        _settings.SshClientPath = string.IsNullOrWhiteSpace(SshClientPath) ? null : SshClientPath.Trim(); // SPEC FR-78
         return SnapshotWithoutTheme() != before;
     }
 

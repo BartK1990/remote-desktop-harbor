@@ -90,7 +90,8 @@
     <KeyBinding Key="C" Modifiers="Ctrl+Shift" Command="{Binding CopyPasswordCommand}" />
     <KeyBinding Key="U" Modifiers="Ctrl+Shift" Command="{Binding CopyUserNameCommand}" />
     <KeyBinding Key="H" Modifiers="Ctrl+Shift" Command="{Binding CopyHostCommand}" />
-    <KeyBinding Key="T" Modifiers="Ctrl+Shift" Command="{Binding TransferFilesCommand}" />
+    <!-- SPEC FR-60, FR-80: file transfer for RDP and other entries, the SFTP explorer for an SSH connection -->
+    <KeyBinding Key="T" Modifiers="Ctrl+Shift" Command="{Binding TransferOrBrowseFilesCommand}" />
     <KeyBinding Key="D" Modifiers="Ctrl+Shift" Command="{Binding DuplicateCommand}" />
     <!-- Entry list size (SPEC FR-55, ADR-0034): Ctrl+Plus / Ctrl+Minus zoom the rows, Ctrl+0 resets to 100 %. -->
     <KeyBinding Key="OemPlus" Modifiers="Ctrl" Command="{Binding ZoomTreeInCommand}" />
@@ -405,6 +406,9 @@
                       <DataTrigger Binding="{Binding IsOther}" Value="True">
                         <Setter Property="Kind" Value="More" />
                       </DataTrigger>
+                      <DataTrigger Binding="{Binding IsSsh}" Value="True">
+                        <Setter Property="Kind" Value="Terminal" />
+                      </DataTrigger>
                     </Style.Triggers>
                   </Style>
                 </c:SymbolIcon.Style>
@@ -538,7 +542,8 @@
           <ContextMenu>
             <MenuItem Header="Connect" Command="{Binding ConnectCommand}" InputGestureText="Enter" />
             <!-- SPEC FR-67: the other way than Connect (Harbor's window or mstsc) -->
-            <MenuItem Header="{Binding ConnectOtherWayText}" Command="{Binding ConnectOtherWayCommand}" InputGestureText="Shift+Enter" />
+            <MenuItem Header="{Binding ConnectOtherWayText}" Command="{Binding ConnectOtherWayCommand}" InputGestureText="Shift+Enter"
+                      Visibility="{Binding ShowRdpActions, Converter={StaticResource BoolToVisibility}}" />
             <MenuItem Header="Copy password" Command="{Binding CopyPasswordCommand}" InputGestureText="Ctrl+Shift+C" />
             <MenuItem Header="Copy user" Command="{Binding CopyUserNameCommand}" />
             <MenuItem Header="{Binding PinText}" Command="{Binding TogglePinCommand}" InputGestureText="Ctrl+D" />
@@ -551,7 +556,11 @@
                       ToolTip="Search or pick a filter first. Deletes the shown entries; with a shared database only those kept on this PC"
                       ToolTipService.ShowOnDisabled="True" />
             <Separator />
-            <MenuItem Header="Transfer files…" Command="{Binding TransferFilesCommand}" InputGestureText="Ctrl+Shift+T" />
+            <MenuItem Header="Transfer files…" Command="{Binding TransferFilesCommand}" InputGestureText="Ctrl+Shift+T"
+                      Visibility="{Binding ShowRdpActions, Converter={StaticResource BoolToVisibility}}" />
+            <!-- SPEC FR-80 -->
+            <MenuItem Header="Browse files (SFTP)…" Command="{Binding BrowseFilesCommand}" InputGestureText="Ctrl+Shift+T"
+                      Visibility="{Binding ShowSshActions, Converter={StaticResource BoolToVisibility}}" />
             <MenuItem Header="Move to this PC only…" Command="{Binding MoveToLocalCommand}"
                       Visibility="{Binding SupportsLocalEntries, Converter={StaticResource BoolToVisibility}}" />
             <MenuItem Header="Move to shared database…" Command="{Binding MoveToSharedCommand}"
@@ -674,13 +683,22 @@
               <!-- Connect names the account it uses; the arrow picks another account of the entry (SPEC FR-09). -->
               <StackPanel Orientation="Horizontal" Margin="0,0,6,6">
                 <Button Content="{Binding ConnectText}" Command="{Binding ConnectCommand}" Style="{DynamicResource AccentButtonStyle}"
-                        Padding="16,6" ToolTip="Open in Remote Desktop (Enter / double-click; Shift+Enter: the other window, see Settings)" />
+                        Padding="16,6" ToolTip="{Binding ConnectToolTip}" />
                 <Button x:Name="AccountsButton" Click="AccountsButton_Click" Padding="8,6" Margin="2,0,0,0" Style="{DynamicResource AccentButtonStyle}"
                         ToolTip="Connect with another account" AutomationProperties.Name="Choose account"
                         Visibility="{Binding Selected.HasAccounts, Converter={StaticResource BoolToVisibility}}">
                   <c:SymbolIcon Style="{StaticResource Harbor.ButtonIcon}" Kind="ChevronDown" Size="10" />
                 </Button>
               </StackPanel>
+              <!-- SPEC FR-80: the SFTP file explorer of an SSH connection -->
+              <Button Style="{StaticResource Harbor.Button}" Command="{Binding BrowseFilesCommand}" Margin="0,0,6,6"
+                      Visibility="{Binding ShowSshActions, Converter={StaticResource BoolToVisibility}}"
+                      ToolTip="Browse the files of this host over SFTP (Ctrl+Shift+T)">
+                <StackPanel Orientation="Horizontal">
+                  <c:SymbolIcon Style="{StaticResource Harbor.ButtonIcon}" Kind="Folder" Margin="0,0,6,0" />
+                  <TextBlock Text="Browse files (SFTP)…" />
+                </StackPanel>
+              </Button>
               <!-- Long shortcuts go in the tooltip so the row fits the default window width. -->
               <Button Style="{StaticResource Harbor.Button}" Command="{Binding CopyPasswordCommand}" Margin="0,0,6,6"
                       ToolTip="Copy password (Ctrl+Shift+C); cleared from the clipboard after 30 s">
@@ -703,10 +721,14 @@
                 <c:SymbolIcon Style="{StaticResource Harbor.ButtonIcon}" Kind="More" />
                 <Button.ContextMenu>
                   <ContextMenu>
-                    <MenuItem Header="{Binding ConnectOtherWayText}" Command="{Binding ConnectOtherWayCommand}" InputGestureText="Shift+Enter" />
+                    <MenuItem Header="{Binding ConnectOtherWayText}" Command="{Binding ConnectOtherWayCommand}" InputGestureText="Shift+Enter"
+                              Visibility="{Binding ShowRdpActions, Converter={StaticResource BoolToVisibility}}" />
                     <MenuItem Header="Copy host" Command="{Binding CopyHostCommand}" InputGestureText="Ctrl+Shift+H" />
                     <MenuItem Header="Duplicate…" Command="{Binding DuplicateCommand}" InputGestureText="Ctrl+Shift+D" />
-                    <MenuItem Header="Transfer files…" Command="{Binding TransferFilesCommand}" InputGestureText="Ctrl+Shift+T" />
+                    <MenuItem Header="Transfer files…" Command="{Binding TransferFilesCommand}" InputGestureText="Ctrl+Shift+T"
+                              Visibility="{Binding ShowRdpActions, Converter={StaticResource BoolToVisibility}}" />
+                    <MenuItem Header="Browse files (SFTP)…" Command="{Binding BrowseFilesCommand}" InputGestureText="Ctrl+Shift+T"
+                              Visibility="{Binding ShowSshActions, Converter={StaticResource BoolToVisibility}}" />
                     <Separator />
                     <MenuItem Header="Move to this PC only…" Command="{Binding MoveToLocalCommand}"
                               Visibility="{Binding SupportsLocalEntries, Converter={StaticResource BoolToVisibility}}" />
@@ -851,6 +873,21 @@
               </StackPanel>
             </Border>
 
+            <!-- SSH: how the connection signs in, in place of the RDP profile (SPEC FR-77). -->
+            <Border Style="{StaticResource Harbor.Card}" Visibility="{Binding IsSsh, Converter={StaticResource BoolToVisibility}}">
+              <StackPanel>
+                <TextBlock Text="SSH" Style="{StaticResource Harbor.Text.Caption}" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="{StaticResource Harbor.KeyColumnWidth}" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="Authentication" Style="{StaticResource Harbor.Text.Key}" />
+                  <TextBlock Grid.Column="1" Text="{Binding SshAuthenticationText}" Style="{StaticResource Harbor.Text.Mono}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
             <Border Style="{StaticResource Harbor.Card}" Visibility="{Binding HasNotes, Converter={StaticResource BoolToVisibility}}">
               <StackPanel>
                 <TextBlock Text="NOTES" Style="{StaticResource Harbor.Text.Caption}" />
@@ -942,6 +979,9 @@
                       <Style TargetType="c:SymbolIcon" BasedOn="{StaticResource Harbor.Icon}">
                         <Setter Property="Kind" Value="Desktop" />
                         <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsSsh}" Value="True">
+                            <Setter Property="Kind" Value="Terminal" />
+                          </DataTrigger>
                           <DataTrigger Binding="{Binding IsAccount}" Value="True">
                             <Setter Property="Kind" Value="Person" />
                           </DataTrigger>

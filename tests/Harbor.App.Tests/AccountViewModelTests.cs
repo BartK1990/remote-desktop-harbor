@@ -16,6 +16,9 @@ public class AccountViewModelTests
         public bool ConfirmRisky(string title, string message, string confirmText) => false;
         public void ShowError(string title, string message) { }
         public string? PickRdpFile() => null;
+        public string? PickPrivateKeyFile(string? current) => null;
+        public string? PickExecutable(string? current) => null;
+        public string? AskSshPrompt(string entryName, string prompt) => null;
         public string? PickRdmCsvFile() => null;
         public string? PickBackupFileToSave(string suggestedName) => null;
         public string? PickBackupFileToOpen() => null;

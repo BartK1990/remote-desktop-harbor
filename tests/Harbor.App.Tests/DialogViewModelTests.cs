@@ -3,6 +3,7 @@ using Harbor.App.ViewModels;
 using Harbor.Core;
 using Harbor.Core.Model;
 using Harbor.Core.Services;
+using Harbor.Core.Ssh;
 using Harbor.Data.Providers;
 
 namespace Harbor.App.Tests;
@@ -19,6 +20,9 @@ public class DialogViewModelTests
         public bool ConfirmRisky(string title, string message, string confirmText) => false;
         public void ShowError(string title, string message) { }
         public string? PickRdpFile() => null;
+        public string? PickPrivateKeyFile(string? current) => null;
+        public string? PickExecutable(string? current) => null;
+        public string? AskSshPrompt(string entryName, string prompt) => null;
         public string? PickRdmCsvFile() => null;
         public string? PickBackupFileToSave(string suggestedName) => null;
         public string? PickBackupFileToOpen() => null;
@@ -105,6 +109,64 @@ public class DialogViewModelTests
         Assert.Equal((tab, field), editor.ErrorLocation);
     }
 
+    // SPEC FR-77, ADR-0057: SSH has port 22, no domain, and its options live in the settings text.
+    [Fact]
+    public void Switching_to_ssh_swaps_the_default_port_only()
+    {
+        var editor = Editor(ConnectionEntry.CreateNew("srv"), isNew: true);
+        Assert.Equal(3389, editor.Port);
+        editor.IsSsh = true;
+        Assert.Equal(22, editor.Port);
+        editor.IsRdpConnection = true;
+        Assert.Equal(3389, editor.Port);
+
+        editor.IsSsh = true;
+        editor.Port = 2222;
+        editor.IsRdpConnection = true;
+        Assert.Equal(2222, editor.Port); // not a default: kept
+    }
+
+    [Fact]
+    public void Ssh_entries_keep_domain_user_names_and_write_only_ssh_lines()
+    {
+        var editor = Editor(ConnectionEntry.CreateNew("srv"), isNew: true);
+        editor.IsSsh = true;
+        editor.Host = "linux01:2200";
+        editor.UserName = @"CONTOSO\jdoe";
+        editor.SshAuthentication = SshAuthentication.PrivateKey;
+        editor.SshKeyFile = @"C:\keys\id_ed25519";
+
+        Assert.True(editor.Validate());
+        var entry = editor.BuildEntry();
+        Assert.Equal(EntryKind.Ssh, entry.Kind);
+        Assert.Equal(("linux01", 2200), (entry.Host, entry.Port));
+        Assert.Equal((null, @"CONTOSO\jdoe"), (entry.Domain, entry.UserName));
+        Assert.Equal(new SshOptions(SshAuthentication.PrivateKey, @"C:\keys\id_ed25519"), SshOptions.Parse(entry.RdpSettings));
+        Assert.DoesNotContain("screen mode", entry.RdpSettings, StringComparison.Ordinal);
+        Assert.Null(editor.BuildPersonalRdp());
+
+        var reopened = Editor(entry);
+        Assert.True(reopened.IsSshKey);
+        Assert.Equal(@"C:\keys\id_ed25519", reopened.SshKeyFile);
+        Assert.Equal("Password (or key passphrase)", reopened.PasswordLabel);
+    }
+
+    [Fact]
+    public void A_private_key_entry_needs_a_key_file()
+    {
+        var editor = Editor(ConnectionEntry.CreateNew("srv"), isNew: true);
+        editor.IsSsh = true;
+        editor.Host = "linux01";
+        editor.IsSshKey = true;
+
+        Assert.False(editor.Validate());
+        Assert.Equal("Choose the private key file.", editor.Error);
+        Assert.Equal(("SSH", "SshKeyFileBox"), editor.ErrorLocation);
+
+        editor.IsSshAgent = true;
+        Assert.True(editor.Validate());
+    }
+
     [Fact]
     public void Stored_password_is_kept_replaced_or_removed_explicitly()
     {
@@ -139,6 +201,17 @@ public class DialogViewModelTests
         Assert.Equal(AppTheme.Dark, settings.Theme);
 
         Assert.True(new SettingsViewModel(settings) { DbName = "Other" }.Apply());
+    }
+
+    // SPEC FR-45, FR-78: the SSH client path is saved trimmed, empty = none, and needs a restart.
+    [Fact]
+    public void The_ssh_client_path_is_saved_trimmed_and_needs_a_restart()
+    {
+        var settings = new HarborSettings();
+        Assert.True(new SettingsViewModel(settings) { SshClientPath = @"  C:\ssh\ssh.exe " }.Apply());
+        Assert.Equal(@"C:\ssh\ssh.exe", settings.SshClientPath);
+        Assert.True(new SettingsViewModel(settings) { SshClientPath = " " }.Apply());
+        Assert.Null(settings.SshClientPath);
     }
 
     [Fact]

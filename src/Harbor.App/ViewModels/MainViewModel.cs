@@ -9,6 +9,7 @@ using Harbor.Core;
 using Harbor.Core.Import;
 using Harbor.Core.Model;
 using Harbor.Core.Services;
+using Harbor.Core.Ssh;
 using Harbor.Core.Storage;
 using Zoom = Harbor.Core.Model.TreeZoom;
 using PaneWidth = Harbor.Core.Model.ListPaneWidth;
@@ -25,6 +26,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     private readonly DispatcherTimer _syncTimer = new();
     private readonly DispatcherTimer _presenceTimer = new() { Interval = PresenceRefreshInterval };
     private AppHost? _host;
+    private readonly HostKeyTrust _hostKeys;
 
     // Tree state (SPEC FR-02). Folders are reused across rebuilds so expansion and scroll position survive syncs.
     // Collapsed folders are remembered separately while searching, where every folder with matches starts expanded.
@@ -47,6 +49,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     {
         Settings = settings;
         _dialogs = dialogs;
+        _hostKeys = new HostKeyTrust(dialogs);
         _collapsed = new HashSet<string>(settings.CollapsedFolders, StringComparer.CurrentCultureIgnoreCase);
         _pinned = [.. settings.PinnedEntryIds];
         _collapsedSmartGroups = [.. settings.CollapsedSmartGroups];
@@ -262,14 +265,15 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(EditCommand), nameof(DeleteCommand), nameof(CopyPasswordCommand), nameof(CopyUserNameCommand),
         nameof(CopyHostCommand), nameof(ConnectAsCommand), nameof(ConnectOtherWayCommand),
         nameof(TogglePinCommand), nameof(MoveToLocalCommand), nameof(MoveToSharedCommand), nameof(TransferFilesCommand),
-        nameof(DuplicateCommand))]
-    [NotifyPropertyChangedFor(nameof(PinText))]
+        nameof(BrowseFilesCommand), nameof(TransferOrBrowseFilesCommand), nameof(DuplicateCommand))]
+    [NotifyPropertyChangedFor(nameof(PinText), nameof(ShowRdpActions), nameof(ShowSshActions), nameof(ConnectText), nameof(ConnectToolTip))]
     private EntryViewModel? _selected;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddCommand), nameof(EditCommand), nameof(DeleteCommand), nameof(ImportRdpCommand), nameof(ImportRdmCommand),
         nameof(ConnectCommand), nameof(ConnectAsCommand), nameof(ConnectOtherWayCommand), nameof(MoveToLocalCommand), nameof(MoveToSharedCommand),
-        nameof(TransferFilesCommand), nameof(NewSmartGroupCommand), nameof(EditSmartGroupCommand), nameof(DeleteSmartGroupCommand),
+        nameof(TransferFilesCommand), nameof(BrowseFilesCommand), nameof(TransferOrBrowseFilesCommand),
+        nameof(NewSmartGroupCommand), nameof(EditSmartGroupCommand), nameof(DeleteSmartGroupCommand),
         nameof(ExportBackupCommand), nameof(RestoreBackupCommand), nameof(DeleteShownCommand), nameof(DuplicateCommand),
         nameof(MoveUpCommand), nameof(MoveDownCommand))]
     private bool _isReady;
@@ -300,7 +304,30 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty] private string _statusText = "Starting…";
 
     /// <summary>"Connect as svc-admin": the account Connect uses, so nobody connects with the wrong one. SPEC FR-47</summary>
-    public string ConnectText => SelectedAccount?.QualifiedUserName is { } user ? $"Connect as {user[(user.LastIndexOf('\\') + 1)..]}" : "Connect";
+    public string ConnectText
+    {
+        get
+        {
+            // SPEC FR-77: an SSH connection opens a terminal; its user name has no domain.
+            if (Selected is { IsSsh: true })
+            {
+                return Selected.Model.SshUserNameFor(SelectedAccount?.Account) is { } sshUser ? $"Open SSH terminal as {sshUser}" : "Open SSH terminal";
+            }
+
+            return SelectedAccount?.QualifiedUserName is { } user ? $"Connect as {user[(user.LastIndexOf('\\') + 1)..]}" : "Connect";
+        }
+    }
+
+    /// <summary>Tooltip of the Connect button (SPEC FR-47, FR-78).</summary>
+    public string ConnectToolTip => Selected is { IsSsh: true }
+        ? "Open Windows OpenSSH in its own window (Enter / double-click); the password is handed over in memory"
+        : "Open in Remote Desktop (Enter / double-click; Shift+Enter: the other window, see Settings)";
+
+    /// <summary>The menu items and buttons for Remote Desktop only are hidden for an SSH connection (SPEC FR-77).</summary>
+    public bool ShowRdpActions => Selected is not { IsSsh: true };
+
+    /// <summary>The SFTP menu items and button are shown for an SSH connection only (SPEC FR-80).</summary>
+    public bool ShowSshActions => Selected is { IsSsh: true };
 
     /// <summary>
     /// Shown above the active-sessions table: whether connecting with the selected account would take a session over.
@@ -460,6 +487,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
         OnPropertyChanged(nameof(SelectedAccount));
         OnPropertyChanged(nameof(ConnectText));
+        OnPropertyChanged(nameof(ConnectToolTip));
+        OnPropertyChanged(nameof(ShowRdpActions));
+        OnPropertyChanged(nameof(ShowSshActions));
         OnPropertyChanged(nameof(TakeoverWarning));
         OnPropertyChanged(nameof(InUseText));
         UpdateCountText();
@@ -878,7 +908,10 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     /// <summary>F2 and Del act on the selected smart group row too (SPEC FR-62); smart groups are personal, so also offline.</summary>
     private bool CanEditSelectionOrGroup => SelectedNode is SmartGroupViewModel ? IsReady : CanEditSelection;
-    private bool CanConnectSelection => HasSelection && Selected!.CanLaunch;
+    private bool CanConnectSelection => HasSelection && Selected!.CanConnect; // SPEC FR-03, FR-77
+
+    // Harbor's window and mstsc are Remote Desktop only.
+    private bool CanConnectOtherWay => HasSelection && Selected!.CanLaunch;
 
     [RelayCommand(CanExecute = nameof(CanConnectSelection))]
     private Task ConnectAsync() => ConnectSelectedAsync(Settings.ConnectInHarborWindow);
@@ -887,7 +920,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     /// Connect the other way than the Settings choose: in Harbor's window when Connect opens mstsc, and in mstsc when
     /// Connect opens Harbor's window (Shift+Enter, menus). SPEC FR-67
     /// </summary>
-    [RelayCommand(CanExecute = nameof(CanConnectSelection))]
+    [RelayCommand(CanExecute = nameof(CanConnectOtherWay))]
     private Task ConnectOtherWayAsync() => ConnectSelectedAsync(!Settings.ConnectInHarborWindow);
 
     /// <summary>"Connect in Harbor window" or "Connect in Remote Desktop Connection": the other way (SPEC FR-67).</summary>
@@ -895,7 +928,9 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private async Task ConnectSelectedAsync(bool inHarborWindow)
     {
-        if (Selected is { } vm && SelectedAccount is { } accountVm)
+        if (Selected is { IsSsh: true } ssh && SelectedAccount is { } sshAccount)
+            await ConnectSshAsync(ssh, sshAccount.AccountId); // SPEC FR-78
+        else if (Selected is { } vm && SelectedAccount is { } accountVm)
             await ConnectEntryAsync(vm, accountVm.AccountId, null, inHarborWindow ? LaunchInHarborWindowAsync : null);
     }
 
@@ -943,12 +978,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             return false;
         }
 
-        if (conflicts.Count == 0 && production && Settings.ConfirmProductionConnect && !_dialogs.ConfirmRisky("Production entry",
-                $"{entry.Name} is in {vm.GroupName} (PROD).{Environment.NewLine}{Environment.NewLine}Connect{(accountName is null ? "" : $" as {accountName}")}?",
-                "Connect"))
-        {
-            return false;
-        }
+        if (conflicts.Count == 0 && ProductionConnectDeclined(vm, entry, accountName)) return false;
 
         try
         {
@@ -962,10 +992,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
             // SPEC FR-29: an entry kept on this PC is private, so no presence is published for it; it is still
             // shown as in use on this PC (SPEC FR-37).
-            var lease = await _host.Presence.BeginAsync(entry.Id, accountName, _host.User, publish: !entry.IsLocalOnly);
-            _leases.Add(lease);
-            await RefreshPresenceAsync();
-            _ = TrackSessionAsync(session, lease);
+            await BeginPresenceAsync(entry, accountName, session);
             return true;
         }
         catch (Exception ex)
@@ -975,6 +1002,76 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             return false;
         }
     }
+
+    /// <summary>SPEC FR-51: the production question, when the setting asks for it. <c>true</c> when the user said no.</summary>
+    private bool ProductionConnectDeclined(EntryViewModel vm, ConnectionEntry entry, string? accountName) =>
+        vm.Environment == EnvironmentKind.Production && Settings.ConfirmProductionConnect && !_dialogs.ConfirmRisky("Production entry",
+            $"{entry.Name} is in {vm.GroupName} (PROD).{Environment.NewLine}{Environment.NewLine}Connect{(accountName is null ? "" : $" as {accountName}")}?",
+            "Connect");
+
+    /// <summary>
+    /// Marks the entry as in use while <paramref name="session"/> runs (SPEC FR-30, FR-37). SPEC FR-29: an entry kept on
+    /// this PC is private, so no presence is published for it; it still shows as in use on this PC.
+    /// </summary>
+    private async Task BeginPresenceAsync(ConnectionEntry entry, string? accountName, Core.Rdp.IRdpSession session)
+    {
+        var lease = await _host!.Presence.BeginAsync(entry.Id, accountName, _host.User, publish: !entry.IsLocalOnly);
+        _leases.Add(lease);
+        await RefreshPresenceAsync();
+        _ = TrackSessionAsync(session, lease);
+    }
+
+    /// <summary>
+    /// SPEC FR-78, FR-79: opens Windows OpenSSH for <paramref name="vm"/> as <paramref name="accountId"/>: the production
+    /// question (no takeover question: SSH servers run sessions side by side), the host key check, then ssh with the
+    /// stored secret handed over in memory. Returns false when nothing was launched.
+    /// </summary>
+    private async Task<bool> ConnectSshAsync(EntryViewModel vm, Guid? accountId)
+    {
+        if (_host is null) return false;
+        var entry = vm.Model;
+        var account = entry.FindAccount(accountId);
+        var accountName = entry.SshUserNameFor(account);
+        if (ProductionConnectDeclined(vm, entry, accountName)) return false;
+        if (!await EnsureHostKeyAsync(entry)) return false;
+
+        try
+        {
+            var options = SshOptions.Parse(entry.RdpSettings);
+            var spec = new SshLaunchSpec(entry.Host!.Trim(), entry.Port, accountName, options, HostKeyTrust.KnownHostsFiles);
+            // The agent and default keys need no secret; the rest hands over the password or key passphrase (NFR-12).
+            var secret = options.Authentication == SshAuthentication.Agent ? null : _host.Workspace.RevealPassword(entry, account?.Id);
+            var ssh = _host.Ssh;
+            var request = new SshLaunchRequest(spec, secret, prompt => AskSshUserAsync(entry.Name, prompt));
+            var session = await Task.Run(() => ssh.LaunchAsync(request)); // runs `ssh -V` the first time
+            StatusText = $"Opened SSH terminal for {entry.Name}";
+            if (!session.HandsOverPassword && secret is not null)
+            {
+                StatusText += " — this ssh client asks for the password in its window: use Copy password (Ctrl+Shift+C)";
+            }
+
+            RememberRecent(entry.Id);
+            Log.Info($"Opened SSH terminal for {entry.Id}");
+            await BeginPresenceAsync(entry, accountName, session);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("SSH launch failed", ex);
+            _dialogs.ShowError("Could not start SSH", ex.Message);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Reads and checks the SSH host key of <paramref name="entry"/> and asks about new or changed keys (SPEC FR-79). Used
+    /// by the terminal and by the SFTP file explorer; <c>false</c> means do not connect.
+    /// </summary>
+    internal Task<bool> EnsureHostKeyAsync(ConnectionEntry entry) => _hostKeys.EnsureAsync(entry);
+
+    // ssh asks from a background thread (askpass pipe); the question belongs on the UI thread.
+    private Task<string?> AskSshUserAsync(string entryName, string prompt) =>
+        Application.Current.Dispatcher.InvokeAsync(() => _dialogs.AskSshPrompt(entryName, prompt)).Task;
 
     private async Task TrackSessionAsync(Core.Rdp.IRdpSession session, PresenceLease lease)
     {
@@ -1066,7 +1163,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         var sb = new System.Text.StringBuilder();
         int Count(EntryKind kind) => toImport.Count(i => i.Entry.Kind == kind);
         sb.Append(CultureInfo.CurrentCulture,
-            $"{toImport.Count} entries will be added: {Count(EntryKind.RdpConnection)} RDP connections, {Count(EntryKind.CredentialOnly)} credentials only and {Count(EntryKind.Other)} other (VNC, web, VPN… — kept for their credentials, not opened with Remote Desktop).");
+            $"{toImport.Count} entries will be added: {Count(EntryKind.RdpConnection)} RDP connections, {Count(EntryKind.CredentialOnly)} credentials only, {Count(EntryKind.Ssh)} SSH connections and {Count(EntryKind.Other)} other (VNC, web, VPN… — kept for their credentials, not opened with Remote Desktop).");
         if (_host?.Workspace.IsRemote == true) sb.Append(" They will be shared with everyone using the shared database.");
 
         var existing = parsed.Entries.Count - toImport.Count;
@@ -1564,7 +1661,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
     private TransfersViewModel? _transfers;
 
-    private bool CanTransferFiles => HasSelection && !string.IsNullOrWhiteSpace(Selected!.Model.Host);
+    // SPEC FR-77: Remote Desktop file transfer does not apply to SSH connections (SFTP does, FR-80).
+    private bool CanTransferFiles => HasSelection && !Selected!.IsSsh && !string.IsNullOrWhiteSpace(Selected.Model.Host);
 
     /// <summary>Opens the File transfer window for the selected entry and account.</summary>
     [RelayCommand(CanExecute = nameof(CanTransferFiles))]
@@ -1575,6 +1673,33 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
             ConnectForTransferAsync, Settings, () => SaveSettingsQuietly("Transfer settings"));
         _transfers.Target(vm.Model, SelectedAccount?.AccountId);
         _dialogs.ShowTransfers(_transfers);
+    }
+
+    // ------------------------------------------------------------------ SFTP file explorer (SPEC FR-80)
+
+    private bool CanBrowseFiles => HasSelection && Selected!.IsSsh && !string.IsNullOrWhiteSpace(Selected.Model.Host);
+
+    /// <summary>Opens the SFTP file explorer for the selected SSH entry and account.</summary>
+    [RelayCommand(CanExecute = nameof(CanBrowseFiles))]
+    private void BrowseFiles()
+    {
+        if (Selected is { } vm) OpenSftpExplorer(vm, SelectedAccount?.AccountId);
+    }
+
+    // Ctrl+Shift+T: the file transfer window (SPEC FR-60) for RDP and other entries, the SFTP explorer (SPEC FR-80) for SSH.
+    private bool CanTransferOrBrowseFiles => Selected is { IsSsh: true } ? CanBrowseFiles : CanTransferFiles;
+
+    [RelayCommand(CanExecute = nameof(CanTransferOrBrowseFiles))]
+    private void TransferOrBrowseFiles()
+    {
+        if (Selected is { IsSsh: true }) BrowseFiles();
+        else TransferFiles();
+    }
+
+    private void OpenSftpExplorer(EntryViewModel vm, Guid? accountId)
+    {
+        // Step 5: the SFTP file explorer window replaces this.
+        _dialogs.ShowError("Not available yet", $"The SFTP file explorer for {vm.Name} is not available in this version.");
     }
 
     /// <summary>
@@ -1649,7 +1774,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
     [RelayCommand]
     private void OpenSettings()
     {
-        var vm = new SettingsViewModel(Settings);
+        var vm = new SettingsViewModel(Settings, _dialogs);
         if (!_dialogs.EditSettings(vm))
         {
             vm.RevertTheme(); // SPEC FR-08: Cancel undoes the theme preview
