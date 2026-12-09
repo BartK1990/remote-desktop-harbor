@@ -140,4 +140,13 @@ public sealed class DialogService : IDialogService
         if (_transfers.WindowState == WindowState.Minimized) _transfers.WindowState = WindowState.Normal;
         _transfers.Activate();
     }
+
+    // SPEC FR-80: one window per call, owned by the main window so it stays above it; its dialogs belong to it.
+    public void ShowSftp(Func<ISftpDialogs, SftpViewModel> create)
+    {
+        var dialogs = new SftpDialogAdapter();
+        var window = new SftpWindow(create(dialogs)) { Owner = Owner };
+        dialogs.Owner = window;
+        window.Show();
+    }
 }

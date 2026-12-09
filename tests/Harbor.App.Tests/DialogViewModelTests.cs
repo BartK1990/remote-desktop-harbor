@@ -31,6 +31,7 @@ public class DialogViewModelTests
         public string[]? PickFilesToDownload(string remoteFolder) => null;
         public string? PickFolder(string title, string? initialFolder) => null;
         public void ShowTransfers(TransfersViewModel transfers) { }
+        public void ShowSftp(Func<ISftpDialogs, SftpViewModel> create) { }
     }
 
     private static EntryEditorViewModel Editor(ConnectionEntry entry, bool isNew = false) => new(entry, isNew, new NoDialogs(), []);

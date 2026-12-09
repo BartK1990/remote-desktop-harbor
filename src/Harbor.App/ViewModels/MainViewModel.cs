@@ -1696,10 +1696,56 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         else TransferFiles();
     }
 
-    private void OpenSftpExplorer(EntryViewModel vm, Guid? accountId)
+    /// <summary>
+    /// Opens the SFTP file explorer (SPEC FR-80, FR-81, ADR-0057) for <paramref name="vm"/> as <paramref name="accountId"/>,
+    /// after the host key check (SPEC FR-79). The session signs in with the password, key file or default keys in memory
+    /// only (NFR-12) and trusts exactly the keys now in the known hosts files.
+    /// </summary>
+    private async void OpenSftpExplorer(EntryViewModel vm, Guid? accountId)
     {
-        // Step 5: the SFTP file explorer window replaces this.
-        _dialogs.ShowError("Not available yet", $"The SFTP file explorer for {vm.Name} is not available in this version.");
+        if (_host is null) return;
+        var entry = vm.Model;
+        var account = entry.FindAccount(accountId);
+        var user = entry.SshUserNameFor(account);
+        if (string.IsNullOrEmpty(user))
+        {
+            _dialogs.ShowError("User name needed", $"{entry.Name} has no user name; the file explorer needs one to sign in.");
+            return;
+        }
+
+        try
+        {
+            if (!await EnsureHostKeyAsync(entry)) return;
+            var options = SshOptions.Parse(entry.RdpSettings);
+            var secret = _host.Workspace.RevealPassword(entry, account?.Id);
+            var host = entry.Host!.Trim();
+            var target = new Harbor.Ssh.SshTarget(host, entry.Port, user, options, secret);
+
+            async Task<(IRemoteFileSystem Fs, string Home)> ConnectAsync(CancellationToken ct)
+            {
+                var known = KnownHosts.Load(HostKeyTrust.KnownHostsFiles);
+                var session = await Harbor.Ssh.SftpSession.ConnectAsync(target,
+                    key => known.Check(host, entry.Port, key.KeyType, key.Key).Status == HostKeyStatus.Known, ct,
+                    known.KeyTypesFor(host, entry.Port)).ConfigureAwait(false);
+                return (session, session.HomeDirectory);
+            }
+
+            void RememberExisting(Core.Transfer.ExistingFiles value)
+            {
+                Settings.TransferExistingFiles = value; // SPEC FR-64: shared with the file transfer window
+                SaveSettingsQuietly("File transfer choice");
+            }
+
+            _dialogs.ShowSftp(dialogs => new SftpViewModel($"{entry.Name} — {user}@{entry.Address}", ConnectAsync, dialogs,
+                Settings.TransferExistingFiles, RememberExisting,
+                action => Application.Current.Dispatcher.InvokeAsync(action).Task));
+            Log.Info($"Opened the SFTP explorer for {entry.Id}");
+        }
+        catch (Exception ex)
+        {
+            Log.Error("SFTP explorer failed to open", ex);
+            _dialogs.ShowError("Could not open the file explorer", ex.Message);
+        }
     }
 
     /// <summary>

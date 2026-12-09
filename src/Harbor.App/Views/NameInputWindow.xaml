@@ -1,0 +1,26 @@
+<Window x:Class="Harbor.App.Views.NameInputWindow"
+        Background="{DynamicResource Harbor.WindowBackgroundBrush}"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:Harbor.App.Views"
+        Width="400" SizeToContent="Height" Icon="/Assets/AppIcon.ico"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize">
+  <!-- Asks for one name (new folder, rename) in the SFTP explorer (SPEC FR-80); own title bar with Close only (SPEC FR-52). -->
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="32" ResizeBorderThickness="0" GlassFrameThickness="0,0,0,1" CornerRadius="0" UseAeroCaptionButtons="False" />
+  </WindowChrome.WindowChrome>
+  <Window.Resources>
+    <ResourceDictionary Source="/Themes/Controls.xaml" />
+  </Window.Resources>
+  <StackPanel>
+    <views:TitleBar ShowMinimizeMaximize="False" />
+    <StackPanel Margin="16,8,16,16">
+      <TextBlock x:Name="Prompt" Style="{StaticResource FieldLabel}" />
+      <TextBox x:Name="NameBox" FontFamily="{StaticResource Harbor.MonoFont}" AutomationProperties.Name="Name" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <Button Content="OK" IsDefault="True" Click="Ok_Click" Style="{DynamicResource AccentButtonStyle}" MinWidth="90" Margin="0,0,8,0" />
+        <Button Content="Cancel" IsCancel="True" MinWidth="90" />
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</Window>

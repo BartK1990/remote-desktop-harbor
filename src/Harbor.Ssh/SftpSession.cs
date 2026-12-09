@@ -30,16 +30,21 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
     /// <summary>The working directory after connecting (normally the user's home folder).</summary>
     public string HomeDirectory { get; private set; }
 
+    private IReadOnlyList<string> preferredKeyTypes = [];
+
     /// <summary>Whether the connection is open.</summary>
     public bool IsConnected => !disposed && client.IsConnected;
 
     /// <summary>
     /// Connects and signs in. <paramref name="trustHostKey"/> decides about the server's key (called on the connecting
-    /// thread); an untrusted key aborts the connection with <see cref="SshSignInException"/>. SPEC FR-79
+    /// thread); an untrusted key aborts the connection with <see cref="SshSignInException"/>.
+    /// <paramref name="preferredKeyTypes"/> (the key types known for the host, <c>KnownHosts.KeyTypesFor</c>) are negotiated
+    /// first, so the server shows the key the host key check compared. SPEC FR-79
     /// </summary>
-    public static async Task<SftpSession> ConnectAsync(SshTarget target, Func<ServerHostKey, bool> trustHostKey, CancellationToken ct)
+    public static async Task<SftpSession> ConnectAsync(SshTarget target, Func<ServerHostKey, bool> trustHostKey, CancellationToken ct,
+        IReadOnlyList<string>? preferredKeyTypes = null)
     {
-        var session = new SftpSession(target, trustHostKey);
+        var session = new SftpSession(target, trustHostKey) { preferredKeyTypes = preferredKeyTypes ?? [] };
         try
         {
             await session.OpenAsync(ct).ConfigureAwait(false);
@@ -55,6 +60,7 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
     private async Task OpenAsync(CancellationToken ct)
     {
         var info = SshConnectionFactory.Create(target);
+        SshHostKeyReader.PreferHostKeyTypes(info.HostKeyAlgorithms, preferredKeyTypes);
         var created = new SftpClient(info) { KeepAliveInterval = TimeSpan.FromSeconds(30), OperationTimeout = TimeSpan.FromSeconds(60) };
         ServerHostKey? rejected = null;
         created.HostKeyReceived += (_, e) =>

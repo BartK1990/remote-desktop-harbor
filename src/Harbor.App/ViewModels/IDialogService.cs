@@ -55,4 +55,10 @@ public interface IDialogService
 
     /// <summary>Shows the File transfer window (one, not modal). SPEC FR-60</summary>
     void ShowTransfers(TransfersViewModel transfers);
+
+    /// <summary>
+    /// Shows a non-modal SFTP file explorer (SPEC FR-80); <paramref name="create"/> builds its view model with the window's
+    /// own dialogs.
+    /// </summary>
+    void ShowSftp(Func<ISftpDialogs, SftpViewModel> create);
 }

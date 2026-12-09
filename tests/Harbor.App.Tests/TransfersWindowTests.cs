@@ -53,6 +53,7 @@ public sealed class TransfersWindowTests : IDisposable
         public string[]? PickFilesToDownload(string remoteFolder) => null;
         public virtual string? PickFolder(string title, string? initialFolder) => null;
         public void ShowTransfers(TransfersViewModel transfers) { }
+        public void ShowSftp(Func<ISftpDialogs, SftpViewModel> create) { }
     }
 
     private sealed class FolderPicker(string? answer) : NoDialogs

@@ -27,6 +27,7 @@ public class QuickConnectViewModelTests
         public string[]? PickFilesToDownload(string remoteFolder) => null;
         public string? PickFolder(string title, string? initialFolder) => null;
         public void ShowTransfers(TransfersViewModel transfers) { }
+        public void ShowSftp(Func<ISftpDialogs, SftpViewModel> create) { }
     }
 
     private static readonly ConnectionAccount Ops = ConnectionAccount.CreateNew("ops");
