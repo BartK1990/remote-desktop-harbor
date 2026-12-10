@@ -24,6 +24,9 @@ public interface ISftpDialogs
     bool ConfirmRisky(string title, string message, string confirmText);
 
     void ShowError(string title, string message);
+
+    /// <summary>Opens File Explorer at <paramref name="path"/>: the file selected, or the folder itself (SPEC FR-82).</summary>
+    void ShowInExplorer(string path, bool selectFile);
 }
 
 public enum SftpViewState
@@ -65,6 +68,9 @@ public sealed partial class SftpCopyViewModel : ObservableObject
     internal ExistingFiles Existing { get; }
     internal CancellationTokenSource Cts { get; }
     public string DisplayName => Job.DisplayName;
+
+    /// <summary>The file on this PC: the source of an upload, the destination of a download.</summary>
+    public string LocalFile => Job.LocalPath;
     public string Destination { get; }
     public SymbolKind Icon { get; }
     public long Length { get; }
@@ -160,9 +166,10 @@ public sealed partial class SftpViewModel : ObservableObject, IAsyncDisposable
         Func<CancellationToken, Task<(IRemoteFileSystem Fs, string Home)>> connect,
         ISftpDialogs dialogs,
         ExistingFiles existingFiles, Action<ExistingFiles> rememberExistingFiles,
-        Func<Action, Task>? onUi = null)
+        Func<Action, Task>? onUi = null, SftpListZoomViewModel? listZoom = null)
     {
         Title = title;
+        ListZoom = listZoom ?? new SftpListZoomViewModel(Core.Model.SftpListZoom.Default);
         _connect = connect;
         _dialogs = dialogs;
         _existingFiles = existingFiles;
@@ -171,6 +178,9 @@ public sealed partial class SftpViewModel : ObservableObject, IAsyncDisposable
     }
 
     public string Title { get; }
+
+    /// <summary>Size of the lists, shared by every explorer window (SPEC FR-84).</summary>
+    public SftpListZoomViewModel ListZoom { get; }
     public ObservableCollection<SftpItemViewModel> Items { get; } = [];
     public ObservableCollection<SftpCopyViewModel> Copies { get; } = [];
     public IReadOnlyList<ExistingFiles> ExistingFilesOptions { get; } = [ExistingFiles.Fail, ExistingFiles.Skip, ExistingFiles.Replace];
@@ -197,6 +207,11 @@ public sealed partial class SftpViewModel : ObservableObject, IAsyncDisposable
     [ObservableProperty]
     private ExistingFiles _existingFiles;
 
+    /// <summary>The copy the copy list's menu acts on (SPEC FR-82).</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ShowCopyInExplorerCommand))]
+    private SftpCopyViewModel? _selectedCopy;
+
     public bool IsConnecting => State == SftpViewState.Connecting;
     public bool IsReady => State == SftpViewState.Ready;
     public bool IsError => State == SftpViewState.Error;
@@ -217,6 +232,37 @@ public sealed partial class SftpViewModel : ObservableObject, IAsyncDisposable
     }
 
     private Task Ui(Action a) => _onUi(a);
+
+    // ---- the copy list's menu (SPEC FR-82) -----------------------------------------------------------------------
+
+    private bool HasSelectedCopy() => SelectedCopy is not null;
+
+    /// <summary>
+    /// Shows the local file of the selected copy in File Explorer: the file downloaded (or its partial file while it is
+    /// being copied) or the file uploaded, selected; its folder when the file is not there (any more).
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(HasSelectedCopy))]
+    private void ShowCopyInExplorer()
+    {
+        if (SelectedCopy is not { } copy) return;
+        var file = copy.LocalFile;
+        if (File.Exists(file))
+        {
+            _dialogs.ShowInExplorer(file, selectFile: true);
+            return;
+        }
+
+        var partial = file + RemotePath.PartialSuffix;
+        if (copy.Job.Direction == SftpDirection.Download && File.Exists(partial))
+        {
+            _dialogs.ShowInExplorer(partial, selectFile: true);
+            return;
+        }
+
+        var folder = Path.GetDirectoryName(file);
+        if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder)) _dialogs.ShowInExplorer(folder, selectFile: false);
+        else _dialogs.ShowError("Folder not found", $"{folder ?? file} does not exist any more.");
+    }
 
     // ---- connecting and browsing -------------------------------------------------------------------------------
 

@@ -43,6 +43,15 @@ public partial class SftpWindow : Window
         }
     }
 
+    // Ctrl+wheel over a list changes the item size of every explorer window (SPEC FR-84); a plain wheel still scrolls.
+    private void List_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.Control) return;
+        var command = e.Delta > 0 ? _viewModel.ListZoom.ZoomInCommand : _viewModel.ListZoom.ZoomOutCommand;
+        if (command.CanExecute(null)) command.Execute(null);
+        e.Handled = true;
+    }
+
     private void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
         _viewModel.SetSelection(FileList.SelectedItems.OfType<SftpItemViewModel>());
 

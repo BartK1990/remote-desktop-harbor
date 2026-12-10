@@ -151,6 +151,9 @@ public sealed class HarborSettings
     /// </summary>
     public int TransferChunkSizeMiB { get; set; } = Transfer.TransferJob.DefaultChunkSizeMiB;
 
+    /// <summary>Size of the lists in the SFTP file explorer, 0.7 to 1.5, shared by its windows (SPEC FR-84); see <see cref="Model.SftpListZoom"/>.</summary>
+    public double SftpListZoom { get; set; } = Model.SftpListZoom.Default;
+
     /// <summary>What file transfers do with files that already exist at the destination; the last choice (SPEC FR-64).</summary>
     public Transfer.ExistingFiles TransferExistingFiles { get; set; } = Transfer.ExistingFiles.Fail;
 

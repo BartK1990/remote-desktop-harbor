@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using Harbor.App.ViewModels;
 using Microsoft.Win32;
@@ -28,4 +30,17 @@ public sealed class SftpDialogAdapter(Window? owner = null) : ISftpDialogs
         MessageWindow.Show(Owner, title, message, MessageKind.Risky, confirmText, "Cancel");
 
     public void ShowError(string title, string message) => MessageWindow.Show(Owner, title, message, MessageKind.Error);
+
+    public void ShowInExplorer(string path, bool selectFile)
+    {
+        // SPEC FR-82: explorer.exe /select,"<file>" opens the file's folder with the file selected.
+        try
+        {
+            using var _ = Process.Start(new ProcessStartInfo("explorer.exe", selectFile ? $"/select,\"{path}\"" : $"\"{path}\"") { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            ShowError("Could not open File Explorer", ex.Message);
+        }
+    }
 }

@@ -1716,6 +1716,15 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         else TransferFiles();
     }
 
+    /// <summary>The size of the SFTP explorer's lists, shared by all its windows and remembered at once (SPEC FR-84).</summary>
+    private SftpListZoomViewModel SftpListZoom => _sftpListZoom ??= new SftpListZoomViewModel(Settings.SftpListZoom, zoom =>
+    {
+        Settings.SftpListZoom = zoom;
+        SaveSettingsQuietly("SFTP item size");
+    });
+
+    private SftpListZoomViewModel? _sftpListZoom;
+
     /// <summary>
     /// Opens the SFTP file explorer (SPEC FR-81, FR-82, ADR-0059) for <paramref name="vm"/> as <paramref name="accountId"/>,
     /// after the host key check (SPEC FR-80). The session signs in with the password, key file or default keys in memory
@@ -1758,7 +1767,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
 
             _dialogs.ShowSftp(dialogs => new SftpViewModel($"{entry.Name} — {user}@{entry.Address}", ConnectAsync, dialogs,
                 Settings.TransferExistingFiles, RememberExisting,
-                action => Application.Current.Dispatcher.InvokeAsync(action).Task));
+                action => Application.Current.Dispatcher.InvokeAsync(action).Task, SftpListZoom));
             Log.Info($"Opened the SFTP explorer for {entry.Id}");
         }
         catch (Exception ex)
