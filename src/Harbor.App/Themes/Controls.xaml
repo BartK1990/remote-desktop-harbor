@@ -51,6 +51,13 @@
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
+  <!-- Compact rows of a list with columns (SPEC FR-81): based on the theme's GridView row style, so the row keeps its
+       GridViewRowPresenter (columns), with less height, padding and margin than the Fluent default. -->
+  <Style x:Key="Harbor.CompactGridRow" TargetType="ListViewItem" BasedOn="{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="4,2" />
+    <Setter Property="Margin" Value="0" />
+  </Style>
   <!-- Column headers of a list (GridView) with a clear line under them, so the header row stands apart from the rows
        (SPEC FR-81). The gripper on the right edge still resizes the column; the filler header after the last column
        shows the line but no gripper. -->
@@ -58,7 +65,7 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Padding" Value="8,6" />
+    <Setter Property="Padding" Value="8,4" />
     <Setter Property="HorizontalContentAlignment" Value="Left" />
     <Setter Property="Template">
       <Setter.Value>

@@ -107,7 +107,7 @@
 
       <!-- Folder listing: virtualised; drop files or folders from Explorer to upload them here. -->
       <Grid Grid.Row="0">
-        <ListView x:Name="FileList" ItemsSource="{Binding Items}" SelectionMode="Extended" AllowDrop="True"
+        <ListView ItemContainerStyle="{StaticResource Harbor.CompactGridRow}" x:Name="FileList" ItemsSource="{Binding Items}" SelectionMode="Extended" AllowDrop="True"
                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="Files"
                   SelectionChanged="FileList_SelectionChanged" DragOver="FileList_DragOver" Drop="FileList_Drop"
                   MouseDoubleClick="FileList_DoubleClick" PreviewMouseWheel="List_PreviewMouseWheel">
@@ -171,7 +171,7 @@
           <Button DockPanel.Dock="Right" Content="Clear done" Command="{Binding ClearDoneCommand}" Style="{StaticResource Harbor.SubtleButton}" Margin="0" />
           <TextBlock Text="Copies" FontWeight="SemiBold" VerticalAlignment="Center" />
         </DockPanel>
-        <ListView ItemsSource="{Binding Copies}" SelectionMode="Single" SelectedItem="{Binding SelectedCopy}"
+        <ListView ItemContainerStyle="{StaticResource Harbor.CompactGridRow}" ItemsSource="{Binding Copies}" SelectionMode="Single" SelectedItem="{Binding SelectedCopy}"
                   VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="Copies" PreviewMouseWheel="List_PreviewMouseWheel">
           <ListView.LayoutTransform>
             <ScaleTransform ScaleX="{Binding ListZoom.Zoom}" ScaleY="{Binding ListZoom.Zoom}" />

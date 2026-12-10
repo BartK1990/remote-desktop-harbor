@@ -364,7 +364,8 @@ public class ViewSourceTests
 
     // A ListView with a GridView gets its row style (GridViewRowPresenter) from the GridView; an ItemContainerStyle
     // based on the plain ListViewItem style replaces it, and every row then shows the item's type name instead of its
-    // columns (seen in the SFTP explorer, SPEC FR-81).
+    // columns (seen in the SFTP explorer, SPEC FR-81). The only row style allowed is Harbor.CompactGridRow, which is
+    // based on the GridView's own row style.
     [Fact]
     public void Lists_with_columns_keep_the_row_style_of_their_GridView()
     {
@@ -373,10 +374,14 @@ public class ViewSourceTests
             var doc = XDocument.Load(file);
             foreach (var list in doc.Descendants(Wpf + "ListView").Where(l => l.Descendants(Wpf + "GridView").Any()))
             {
-                Assert.True(list.Attribute("ItemContainerStyle") is null && !list.Elements(Wpf + "ListView.ItemContainerStyle").Any(),
+                var style = (string?)list.Attribute("ItemContainerStyle");
+                Assert.True((style is null || style == "{StaticResource Harbor.CompactGridRow}") && !list.Elements(Wpf + "ListView.ItemContainerStyle").Any(),
                     $"{Path.GetFileName(file)}: a ListView with a GridView must not replace its row style");
             }
         }
+
+        var compact = XDocument.Load(Source(Path.Combine("Themes", "Controls.xaml"))).Descendants(Wpf + "Style").Single(s => (string?)s.Attribute(Xaml + "Key") == "Harbor.CompactGridRow");
+        Assert.Equal("{StaticResource {x:Static GridView.GridViewItemContainerStyleKey}}", (string?)compact.Attribute("BasedOn"));
     }
 
     [Fact]
