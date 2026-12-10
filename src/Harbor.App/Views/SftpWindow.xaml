@@ -21,6 +21,13 @@
   <Window.InputBindings>
     <KeyBinding Gesture="Alt+Up" Command="{Binding UpCommand}" />
     <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+    <!-- SPEC FR-84: item size of the lists, shared by every explorer window. -->
+    <KeyBinding Key="OemPlus" Modifiers="Ctrl" Command="{Binding ListZoom.ZoomInCommand}" />
+    <KeyBinding Key="Add" Modifiers="Ctrl" Command="{Binding ListZoom.ZoomInCommand}" />
+    <KeyBinding Key="OemMinus" Modifiers="Ctrl" Command="{Binding ListZoom.ZoomOutCommand}" />
+    <KeyBinding Key="Subtract" Modifiers="Ctrl" Command="{Binding ListZoom.ZoomOutCommand}" />
+    <KeyBinding Key="D0" Modifiers="Ctrl" Command="{Binding ListZoom.ResetZoomCommand}" />
+    <KeyBinding Key="NumPad0" Modifiers="Ctrl" Command="{Binding ListZoom.ResetZoomCommand}" />
   </Window.InputBindings>
 
   <DockPanel>
@@ -43,6 +50,21 @@
         <Button DockPanel.Dock="Left" Command="{Binding RefreshCommand}" Style="{StaticResource Harbor.Button}" ToolTip="Refresh (F5)" AutomationProperties.Name="Refresh">
           <c:SymbolIcon Kind="Refresh" Size="{StaticResource Harbor.FontSize.Icon}" />
         </Button>
+        <!-- Item size (SPEC FR-84): smaller, the current size (click to reset to 100 %), larger; for all explorer windows. -->
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="6,0,0,0" AutomationProperties.Name="Item size">
+          <Button Style="{StaticResource Harbor.TreeZoomButton}" Command="{Binding ListZoom.ZoomOutCommand}"
+                  ToolTip="Smaller items (Ctrl+Minus, Ctrl+mouse wheel)" AutomationProperties.Name="Smaller items">
+            <c:SymbolIcon Kind="Minimize" Size="{StaticResource Harbor.FontSize.Caption}" />
+          </Button>
+          <Button Style="{StaticResource Harbor.TreeZoomButton}" Command="{Binding ListZoom.ResetZoomCommand}"
+                  FontFamily="{StaticResource Harbor.MonoFont}" FontSize="{StaticResource Harbor.FontSize.Caption}" MinWidth="40"
+                  Content="{Binding ListZoom.ZoomText}" ToolTip="{Binding ListZoom.ZoomToolTip}" ToolTipService.ShowOnDisabled="True"
+                  AutomationProperties.Name="Reset item size to 100%" />
+          <Button Style="{StaticResource Harbor.TreeZoomButton}" Command="{Binding ListZoom.ZoomInCommand}"
+                  ToolTip="Larger items (Ctrl+Plus, Ctrl+mouse wheel)" AutomationProperties.Name="Larger items">
+            <c:SymbolIcon Kind="Add" Size="{StaticResource Harbor.FontSize.Caption}" />
+          </Button>
+        </StackPanel>
         <TextBox x:Name="PathBox" Text="{Binding CurrentPath, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource Harbor.MonoFont}"
                  AutomationProperties.Name="Remote path" ToolTip="Folder on the server. Enter goes there (Ctrl+L focuses this box).">
           <TextBox.InputBindings>
@@ -88,7 +110,11 @@
         <ListView x:Name="FileList" ItemsSource="{Binding Items}" SelectionMode="Extended" AllowDrop="True"
                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" AutomationProperties.Name="Files"
                   SelectionChanged="FileList_SelectionChanged" DragOver="FileList_DragOver" Drop="FileList_Drop"
-                  MouseDoubleClick="FileList_DoubleClick">
+                  MouseDoubleClick="FileList_DoubleClick" PreviewMouseWheel="List_PreviewMouseWheel">
+          <!-- SPEC FR-84: rows, text, icons and headers scale together. -->
+          <ListView.LayoutTransform>
+            <ScaleTransform ScaleX="{Binding ListZoom.Zoom}" ScaleY="{Binding ListZoom.Zoom}" />
+          </ListView.LayoutTransform>
           <ListView.InputBindings>
             <KeyBinding Key="Return" Command="{Binding OpenSelectedCommand}" />
             <KeyBinding Key="Back" Command="{Binding UpCommand}" />
@@ -96,7 +122,7 @@
             <KeyBinding Key="Delete" Command="{Binding DeleteCommand}" />
           </ListView.InputBindings>
           <ListView.View>
-            <GridView>
+            <GridView ColumnHeaderContainerStyle="{StaticResource Harbor.ListColumnHeader}">
               <GridViewColumn Header="Name" Width="340">
                 <GridViewColumn.CellTemplate>
                   <DataTemplate>
@@ -145,10 +171,23 @@
           <Button DockPanel.Dock="Right" Content="Clear done" Command="{Binding ClearDoneCommand}" Style="{StaticResource Harbor.SubtleButton}" Margin="0" />
           <TextBlock Text="Copies" FontWeight="SemiBold" VerticalAlignment="Center" />
         </DockPanel>
-        <ListView ItemsSource="{Binding Copies}" SelectionMode="Single"
-                  VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="Copies">
+        <ListView ItemsSource="{Binding Copies}" SelectionMode="Single" SelectedItem="{Binding SelectedCopy}"
+                  VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="Copies" PreviewMouseWheel="List_PreviewMouseWheel">
+          <ListView.LayoutTransform>
+            <ScaleTransform ScaleX="{Binding ListZoom.Zoom}" ScaleY="{Binding ListZoom.Zoom}" />
+          </ListView.LayoutTransform>
+          <!-- SPEC FR-82: right-click a copy to see its file on this PC. -->
+          <ListView.ContextMenu>
+            <ContextMenu>
+              <MenuItem Header="Open location in File Explorer" Command="{Binding ShowCopyInExplorerCommand}">
+                <MenuItem.Icon>
+                  <c:SymbolIcon Kind="Folder" Size="{StaticResource Harbor.FontSize.Icon}" />
+                </MenuItem.Icon>
+              </MenuItem>
+            </ContextMenu>
+          </ListView.ContextMenu>
           <ListView.View>
-            <GridView>
+            <GridView ColumnHeaderContainerStyle="{StaticResource Harbor.ListColumnHeader}">
               <GridViewColumn Header="" Width="28">
                 <GridViewColumn.CellTemplate>
                   <DataTemplate>

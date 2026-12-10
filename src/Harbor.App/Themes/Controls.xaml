@@ -51,6 +51,47 @@
     <Setter Property="MinHeight" Value="0" />
     <Setter Property="VerticalAlignment" Value="Center" />
   </Style>
+  <!-- Column headers of a list (GridView) with a clear line under them, so the header row stands apart from the rows
+       (SPEC FR-81). The gripper on the right edge still resizes the column; the filler header after the last column
+       shows the line but no gripper. -->
+  <Style x:Key="Harbor.ListColumnHeader" TargetType="GridViewColumnHeader">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Padding" Value="8,6" />
+    <Setter Property="HorizontalContentAlignment" Value="Left" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="GridViewColumnHeader">
+          <Grid>
+            <Border Background="{TemplateBinding Background}" BorderThickness="0,0,0,2"
+                    BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"
+                                RecognizesAccessKey="True" SnapsToDevicePixels="True" />
+            </Border>
+            <Thumb x:Name="PART_HeaderGripper" HorizontalAlignment="Right" Width="9" Margin="0,0,-4,0" Cursor="SizeWE">
+              <Thumb.Template>
+                <ControlTemplate TargetType="Thumb">
+                  <Border Background="Transparent">
+                    <Rectangle Width="1" Margin="0,6,0,8" HorizontalAlignment="Center" Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
+                  </Border>
+                </ControlTemplate>
+              </Thumb.Template>
+            </Thumb>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+            </Trigger>
+            <Trigger Property="Role" Value="Padding">
+              <Setter TargetName="PART_HeaderGripper" Property="Visibility" Value="Collapsed" />
+              <Setter Property="Background" Value="Transparent" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <!-- Monospace text input (host, port, domain, user name, folder path). -->
   <Style x:Key="Harbor.MonoTextBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
     <Setter Property="FontFamily" Value="{StaticResource Harbor.MonoFont}" />

@@ -76,6 +76,8 @@ public class SftpViewModelTests
         public string? AskName(string title, string label, string initial) => Name;
         public bool ConfirmRisky(string title, string message, string confirmText) => Confirm;
         public void ShowError(string title, string message) => Errors.Add(message);
+        public List<(string Path, bool Select)> Shown { get; } = [];
+        public void ShowInExplorer(string path, bool selectFile) => Shown.Add((path, selectFile));
     }
 
     private static (SftpViewModel Vm, FakeFs Fs, Dialogs Dialogs) Create(Action<FakeFs>? setup = null)
@@ -186,5 +188,66 @@ public class SftpViewModelTests
         await vm.DisposeAsync();
 
         Assert.True(fs.Disposed);
+    }
+
+    private static SftpCopyViewModel Copy(SftpDirection direction, string localPath) =>
+        new(new SftpCopyJob { Direction = direction, LocalPath = localPath, RemotePath = "/home/u/" + Path.GetFileName(localPath), DisplayName = Path.GetFileName(localPath) },
+            ExistingFiles.Fail, CancellationToken.None);
+
+    // SPEC FR-82: right-click a copy → Open location in File Explorer.
+    [Fact]
+    public void Open_location_selects_the_local_file_or_its_partial_file_or_opens_the_folder()
+    {
+        var folder = Directory.CreateTempSubdirectory("harbor-sftp-").FullName;
+        try
+        {
+            var (vm, _, dialogs) = Create();
+            Assert.False(vm.ShowCopyInExplorerCommand.CanExecute(null));
+
+            var done = Path.Combine(folder, "done.txt");
+            File.WriteAllText(done, "x");
+            vm.SelectedCopy = Copy(SftpDirection.Download, done);
+            Assert.True(vm.ShowCopyInExplorerCommand.CanExecute(null));
+            vm.ShowCopyInExplorerCommand.Execute(null);
+
+            var running = Path.Combine(folder, "running.bin");
+            File.WriteAllText(running + RemotePath.PartialSuffix, "x");
+            vm.SelectedCopy = Copy(SftpDirection.Download, running);
+            vm.ShowCopyInExplorerCommand.Execute(null);
+
+            vm.SelectedCopy = Copy(SftpDirection.Upload, Path.Combine(folder, "gone.txt"));
+            vm.ShowCopyInExplorerCommand.Execute(null);
+
+            Assert.Equal([(done, true), (running + RemotePath.PartialSuffix, true), (folder, false)], dialogs.Shown);
+
+            vm.SelectedCopy = Copy(SftpDirection.Upload, Path.Combine(folder, "missing", "a.txt"));
+            vm.ShowCopyInExplorerCommand.Execute(null);
+            Assert.Single(dialogs.Errors);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    // SPEC FR-84: one item size shared by every explorer window, remembered on each change.
+    [Fact]
+    public void Item_size_is_shared_and_remembered()
+    {
+        var saved = new List<double>();
+        var zoom = new SftpListZoomViewModel(0.8, saved.Add);
+        var dialogs = new Dialogs();
+        var fs = new FakeFs();
+        var a = new SftpViewModel("a", _ => Task.FromResult<(IRemoteFileSystem, string)>((fs, "/")), dialogs, ExistingFiles.Fail, _ => { }, listZoom: zoom);
+        var b = new SftpViewModel("b", _ => Task.FromResult<(IRemoteFileSystem, string)>((fs, "/")), dialogs, ExistingFiles.Fail, _ => { }, listZoom: zoom);
+
+        a.ListZoom.ZoomOutCommand.Execute(null);
+        a.ListZoom.ZoomOutCommand.Execute(null);
+        Assert.False(b.ListZoom.ZoomOutCommand.CanExecute(null));
+        Assert.Equal("70%", b.ListZoom.ZoomText);
+
+        b.ListZoom.ResetZoomCommand.Execute(null);
+        Assert.Equal(1.0, a.ListZoom.Zoom);
+        Assert.Equal([0.7, 1.0], saved);
     }
 }

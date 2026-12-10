@@ -75,7 +75,12 @@ account:
 - Select files or folders and click **Download…** to copy them, with their contents, to a folder on this PC.
 - **New folder…**, **Rename…** (<kbd>F2</kbd>) and **Delete** (<kbd>Del</kbd>, asks first) change the server. A symbolic link is renamed or deleted itself, never what it points to.
 - **If a file exists** chooses **Fail**, **Skip** or **Replace**, as in [file transfer](../file-transfer/).
+- The **−** and **+** buttons next to the path (or <kbd>Ctrl</kbd>+<kbd>Minus</kbd> / <kbd>Ctrl</kbd>+<kbd>Plus</kbd>,
+  or <kbd>Ctrl</kbd>+mouse wheel over a list) make the items smaller or bigger, from 70 % to 150 %. Click the size
+  between them, or press <kbd>Ctrl</kbd>+<kbd>0</kbd>, to go back to 100 %. The size applies to every file explorer
+  window and is remembered.
 
 Copies are listed at the bottom with their progress and speed. Each file is written as `<name>.harbor-part` and renamed
 when complete. When the connection drops, Harbor reconnects and continues from where the partial file ends, for up to
-10 minutes; **Cancel** deletes the partial file.
+10 minutes; **Cancel** deletes the partial file. Right-click a copy and choose **Open location in File Explorer** to
+see its file on this PC (the downloaded file, or the file you uploaded).

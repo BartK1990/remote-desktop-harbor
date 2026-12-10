@@ -336,6 +336,32 @@ public class ViewSourceTests
             ((string?)save.Attribute("Key"), (string?)save.Attribute("Modifiers"), (string?)save.Attribute("Command")));
     }
 
+    // SPEC FR-84: the SFTP explorer has smaller / reset / larger buttons bound to the shared item size, which scales both
+    // lists; SPEC FR-81: their headers have a line under them; SPEC FR-82: a copy opens its location in File Explorer.
+    [Fact]
+    public void Sftp_lists_follow_the_item_size_have_a_header_line_and_copies_open_their_location()
+    {
+        var doc = XDocument.Load(Source("SftpWindow.xaml"));
+        var commands = doc.Descendants(Wpf + "Button").Select(b => (string?)b.Attribute("Command")).ToList();
+        Assert.Contains("{Binding ListZoom.ZoomOutCommand}", commands);
+        Assert.Contains("{Binding ListZoom.ResetZoomCommand}", commands);
+        Assert.Contains("{Binding ListZoom.ZoomInCommand}", commands);
+
+        var lists = doc.Descendants(Wpf + "ListView").ToList();
+        Assert.Equal(2, lists.Count);
+        foreach (var list in lists)
+        {
+            var scale = list.Element(Wpf + "ListView.LayoutTransform")!.Element(Wpf + "ScaleTransform")!;
+            Assert.Equal("{Binding ListZoom.Zoom}", (string?)scale.Attribute("ScaleX"));
+            Assert.Equal("{Binding ListZoom.Zoom}", (string?)scale.Attribute("ScaleY"));
+            Assert.Equal("{StaticResource Harbor.ListColumnHeader}", (string?)list.Descendants(Wpf + "GridView").Single().Attribute("ColumnHeaderContainerStyle"));
+        }
+
+        var copies = lists.Single(l => (string?)l.Attribute("ItemsSource") == "{Binding Copies}");
+        Assert.Equal("{Binding SelectedCopy}", (string?)copies.Attribute("SelectedItem"));
+        Assert.Contains(copies.Descendants(Wpf + "MenuItem"), m => (string?)m.Attribute("Command") == "{Binding ShowCopyInExplorerCommand}");
+    }
+
     // A ListView with a GridView gets its row style (GridViewRowPresenter) from the GridView; an ItemContainerStyle
     // based on the plain ListViewItem style replaces it, and every row then shows the item's type name instead of its
     // columns (seen in the SFTP explorer, SPEC FR-81).
