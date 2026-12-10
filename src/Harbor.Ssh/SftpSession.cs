@@ -17,6 +17,7 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
     private readonly SshTarget target;
     private readonly Func<ServerHostKey, bool> trustHostKey;
     private SftpClient client;
+    private RawSftp? raw;
     private bool disposed;
 
     private SftpSession(SshTarget target, Func<ServerHostKey, bool> trustHostKey)
@@ -71,6 +72,7 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
         };
         var old = client;
         client = created;
+        raw = null;
         old?.Dispose();
         try
         {
@@ -130,7 +132,7 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
         try
         {
             if (offset > 0) stream.Seek(offset, SeekOrigin.Begin);
-            return (Stream)stream;
+            return (Stream)new MappedStream(stream, this, path);
         }
         catch
         {
@@ -144,7 +146,7 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
     {
         // FileMode.Append creates a missing file and positions the stream at its end.
         var stream = await client.OpenAsync(path, FileMode.Append, FileAccess.Write, ct).ConfigureAwait(false);
-        return (Stream)stream;
+        return (Stream)new MappedStream(stream, this, path);
     }, path);
 
     /// <inheritdoc />
@@ -165,36 +167,39 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
     }, path);
 
     /// <inheritdoc />
+    /// <remarks>Renames <paramref name="from"/> itself, also when it is a symbolic link (<see cref="RawSftp"/>). SPEC FR-81</remarks>
     public Task RenameAsync(string from, string to, bool overwrite, CancellationToken ct) => Run(async () =>
     {
-        var exists = await client.ExistsAsync(to, ct).ConfigureAwait(false);
+        var requests = Raw;
+        var exists = await ExistsItselfAsync(requests, to, ct).ConfigureAwait(false);
         if (exists && !overwrite) throw new InvalidOperationException($"{to} already exists.");
         if (!exists)
         {
-            await client.RenameFileAsync(from, to, ct).ConfigureAwait(false);
+            await requests.RenameAsync(from, to, ct).ConfigureAwait(false);
             return 0;
         }
 
         try
         {
             // posix-rename@openssh.com replaces atomically.
-            await Task.Run(() => client.RenameFile(from, to, true), ct).ConfigureAwait(false);
+            await requests.PosixRenameAsync(from, to, ct).ConfigureAwait(false);
         }
         catch (SshException ex) when (ex is not SshConnectionException and not SshOperationTimeoutException and not SshAuthenticationException)
         {
-            await client.DeleteAsync(to, ct).ConfigureAwait(false);
-            await client.RenameFileAsync(from, to, ct).ConfigureAwait(false);
+            await requests.RemoveAsync(to, ct).ConfigureAwait(false);
+            await requests.RenameAsync(from, to, ct).ConfigureAwait(false);
         }
 
         return 0;
     }, from);
 
     /// <inheritdoc />
+    /// <remarks>A symbolic link is deleted itself, never the file it points to (<see cref="RawSftp"/>). SPEC FR-81</remarks>
     public Task DeleteFileAsync(string path, CancellationToken ct) => Run(async () =>
     {
         try
         {
-            await client.DeleteFileAsync(path, ct).ConfigureAwait(false);
+            await Raw.RemoveAsync(path, ct).ConfigureAwait(false);
         }
         catch (SftpPathNotFoundException)
         {
@@ -207,7 +212,7 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
     /// <inheritdoc />
     public Task DeleteDirectoryAsync(string path, CancellationToken ct) => Run(async () =>
     {
-        await client.DeleteDirectoryAsync(path, ct).ConfigureAwait(false);
+        await Raw.RemoveDirectoryAsync(path, ct).ConfigureAwait(false);
         return 0;
     }, path);
 
@@ -290,6 +295,21 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
         return sb.ToString();
     }
 
+    private RawSftp Raw => raw ??= RawSftp.Bind(client);
+
+    private static async Task<bool> ExistsItselfAsync(RawSftp requests, string path, CancellationToken ct)
+    {
+        try
+        {
+            await requests.LStatAsync(path, ct).ConfigureAwait(false);
+            return true;
+        }
+        catch (SftpPathNotFoundException)
+        {
+            return false;
+        }
+    }
+
     // The single place that maps SSH.NET failures to the exceptions of IRemoteFileSystem.
     private async Task<T> Run<T>(Func<Task<T>> operation, string? path)
     {
@@ -307,9 +327,10 @@ public sealed class SftpSession : IRemoteFileSystem, IDisposable
 
     private async Task Run(Func<Task<int>> operation, string? path) => await Run<int>(operation, path).ConfigureAwait(false);
 
-    private Exception? Map(Exception ex, string? path) => ex switch
+    internal Exception? Map(Exception ex, string? path) => ex switch
     {
         SftpPathNotFoundException => new FileNotFoundException($"{path ?? "The path"} does not exist.", path, ex),
+        NotSupportedException => new InvalidOperationException(ex.Message, ex),
         SftpPermissionDeniedException => new UnauthorizedAccessException($"Permission denied: {path}.", ex),
         SshAuthenticationException => new SshSignInException($"{SshCommandLine.HostForSsh(target.Host)} refused the sign-in: {ex.Message}", ex),
         SshConnectionException or SocketException or SshOperationTimeoutException or ProxyException or ObjectDisposedException =>

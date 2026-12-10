@@ -71,6 +71,7 @@ public class SftpCopierTests : IDisposable
         Assert.Equal(SftpCopyState.Completed, job.State);
         Assert.Contains(SftpCopyState.Retrying, states);
         Assert.Equal(1, remote.Reconnects);
+        Assert.Null(job.Error); // the retry's error is not shown on a completed copy
         Assert.Equal(Data(700_000), remote.Files["/d/a.bin"]);
         Assert.Equal([0L, 524_288L], remote.AppendStartLengths.ToArray()); // second try continued after the two buffers written before the drop
     }

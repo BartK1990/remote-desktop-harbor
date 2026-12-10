@@ -165,6 +165,7 @@ public sealed class SftpCopier(IRemoteFileSystem remote, Func<TimeSpan, Cancella
                 ct.ThrowIfCancellationRequested();
                 Set(SftpCopyState.Copying);
                 var outcome = await AttemptAsync(job, existing, progress, buffer, () => lastProgress = clock.GetUtcNow(), ct).ConfigureAwait(false);
+                if (outcome is SftpCopyState.Completed or SftpCopyState.Skipped) job.Error = null; // an earlier retry's error is over
                 Set(outcome);
                 return;
             }
